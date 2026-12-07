@@ -7,6 +7,10 @@
 #include <cstdlib>
 #include <new>
 
+#ifdef _MSC_VER
+#include <malloc.h>
+#endif
+
 namespace {
 /** Counts allocations without allocating to store the counter. */
 std::size_t& allocation_count() noexcept {
@@ -47,7 +51,12 @@ void* operator new(std::size_t size, std::align_val_t alignment) {
     ++allocation_count();
     const auto align = static_cast<std::size_t>(alignment);
     const auto count = (size == 0 ? align : (size + align - 1) / align * align);
-    if (void* memory = std::aligned_alloc(align, count)) {
+#ifdef _MSC_VER
+    void* memory = _aligned_malloc(count, align);
+#else
+    void* memory = std::aligned_alloc(align, count);
+#endif
+    if (memory != nullptr) {
         return memory;
     }
     std::abort();
@@ -58,19 +67,23 @@ void* operator new[](std::size_t size, std::align_val_t alignment) {
 }
 
 void operator delete(void* memory, std::align_val_t /*unused*/) noexcept {
+#ifdef _MSC_VER
+    _aligned_free(memory);
+#else
     std::free(memory);
+#endif
 }
 
-void operator delete[](void* memory, std::align_val_t /*unused*/) noexcept {
-    std::free(memory);
+void operator delete[](void* memory, std::align_val_t alignment) noexcept {
+    ::operator delete(memory, alignment);
 }
 
-void operator delete(void* memory, std::size_t /*unused*/, std::align_val_t /*unused*/) noexcept {
-    std::free(memory);
+void operator delete(void* memory, std::size_t /*unused*/, std::align_val_t alignment) noexcept {
+    ::operator delete(memory, alignment);
 }
 
-void operator delete[](void* memory, std::size_t /*unused*/, std::align_val_t /*unused*/) noexcept {
-    std::free(memory);
+void operator delete[](void* memory, std::size_t /*unused*/, std::align_val_t alignment) noexcept {
+    ::operator delete(memory, alignment);
 }
 
 namespace allocation_hooks {
