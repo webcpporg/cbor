@@ -1,0 +1,22 @@
+{
+    "boundaries": [
+        {
+            "headers": [
+                "include/webcpp/cbor/*.hpp",
+                "include/webcpp/cbor/detail/*.hpp",
+                "include/webcpp/cbor/views/*.hpp"
+            ],
+            "except": [
+                "include/webcpp/cbor/codecs.hpp",
+                "include/webcpp/cbor/value_traits.hpp"
+            ],
+            "must-not-include": [
+                "boost/json",
+                "webcpp/document",
+                "webcpp/codecs",
+                "webcpp/cbor/adapters"
+            ],
+            "why": "The wire core and borrowed views are independent of owning DOMs and conversion integration."
+        }
+    ]
+}

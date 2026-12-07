@@ -1,0 +1,211 @@
+// Copyright (c) 2026 WebCpp.org
+//
+// Distributed under the Boost Software License, Version 1.0. (See
+// accompanying file LICENSE_1_0.txt or copy at
+// https://www.boost.org/LICENSE_1_0.txt)
+
+#include <webcpp/cbor/encoder.hpp>
+
+#include <boost/core/lightweight_test.hpp>
+
+#include <array>
+#include <cstdint>
+#include <string_view>
+
+namespace cbor = webcpp::cbor;
+
+namespace {
+
+void the_first_output_failure_is_sticky_until_explicit_reset() {
+    // Scenario: the first output failure is sticky until explicit reset.
+    // Given a span sink too small for a later write.
+    // When continue after output failure and reset with new storage.
+    // Then the first failure is retained and only reset starts a new operation.
+
+    // Scenario A12: every operation after the first failure leaves output unchanged.
+    std::array<std::uint8_t, 1> small{0xaa};
+    cbor::bytes_encoder encoder{cbor::span_sink(small)};
+    const auto failed = encoder.unsigned_integer(24);
+    if (!BOOST_TEST(failed.has_error())) {
+        return;
+    }
+    BOOST_TEST(failed.error().code == cbor::errc::output_too_small);
+    BOOST_TEST_EQ(small[0], 0xaaU);
+    BOOST_TEST_EQ(encoder.bytes_written(), 0U);
+    const auto next = encoder.null();
+    const auto finished = encoder.finish();
+    if (BOOST_TEST(next.has_error())) {
+        BOOST_TEST(next.error().code == failed.error().code);
+    }
+    if (BOOST_TEST(finished.has_error())) {
+        BOOST_TEST(finished.error().code == failed.error().code);
+    }
+    BOOST_TEST_EQ(small[0], 0xaaU);
+    std::array<std::uint8_t, 2> output{};
+    encoder.reset(cbor::span_sink(output));
+    BOOST_TEST_EQ(encoder.bytes_written(), 0U);
+    BOOST_TEST(encoder.unsigned_integer(24).has_value());
+    const auto complete = encoder.finish();
+    if (BOOST_TEST(complete.has_value())) {
+        BOOST_TEST_EQ(*complete, 2U);
+    }
+    BOOST_TEST_EQ(output[0], 0x18U);
+    BOOST_TEST_EQ(output[1], 0x18U);
+}
+
+void containers_tags_and_completion_require_balanced_state() {
+    // Scenario: containers tags and completion require balanced state.
+    // Given nested containers, pending tags and wrong close operations.
+    // When write roots and request completion.
+    // Then only a balanced single root finishes successfully.
+
+    std::array<std::uint8_t, 16> output{};
+    cbor::bytes_encoder encoder{cbor::span_sink(output)};
+    BOOST_TEST(encoder.begin_array(2).has_value());
+    BOOST_TEST(encoder.unsigned_integer(1).has_value());
+    BOOST_TEST(encoder.unsigned_integer(24).has_value());
+    BOOST_TEST(encoder.end_array().has_value());
+    const auto complete = encoder.finish();
+    if (!BOOST_TEST(complete.has_value())) {
+        return;
+    }
+    BOOST_TEST_EQ(*complete, 4U);
+    BOOST_TEST_EQ(output[0], 0x82U);
+    BOOST_TEST_EQ(output[1], 0x01U);
+    BOOST_TEST_EQ(output[2], 0x18U);
+    BOOST_TEST_EQ(output[3], 0x18U);
+    BOOST_TEST(encoder.finish().has_value());
+    const auto after = encoder.null();
+    if (BOOST_TEST(after.has_error())) {
+        BOOST_TEST(after.error().code == cbor::errc::invalid_state);
+    }
+
+    encoder.reset(cbor::span_sink(output));
+    BOOST_TEST(encoder.begin_map(1).has_value());
+    BOOST_TEST(encoder.unsigned_integer(1).has_value());
+    const auto odd = encoder.end_map();
+    if (BOOST_TEST(odd.has_error())) {
+        BOOST_TEST(odd.error().code == cbor::errc::invalid_state);
+    }
+    encoder.reset(cbor::span_sink(output));
+    BOOST_TEST(encoder.tag(0).has_value());
+    BOOST_TEST(encoder.finish().has_error());
+    encoder.reset(cbor::span_sink(output));
+    BOOST_TEST(encoder.begin_array(1).has_value());
+    BOOST_TEST(encoder.end_map().has_error());
+}
+
+void streaming_strings_validate_transport_and_encoded_chunk_boundaries() {
+    // Scenario: streaming strings validate transport and encoded chunk boundaries.
+    // Given text and byte strings written in fragments.
+    // When split transport payload and encoded chunks.
+    // Then UTF-8 state crosses transport writes but never an encoded chunk boundary.
+
+    std::array<std::uint8_t, 16> output{};
+    cbor::bytes_encoder encoder{cbor::span_sink(output)};
+    BOOST_TEST(encoder.begin_text(2).has_value());
+    BOOST_TEST(encoder.text_part("\xc3").has_value());
+    BOOST_TEST(encoder.text_part("\xa9").has_value());
+    BOOST_TEST(encoder.end_text().has_value());
+    const auto complete = encoder.finish();
+    if (BOOST_TEST(complete.has_value())) {
+        BOOST_TEST_EQ(*complete, 3U);
+    }
+    BOOST_TEST_EQ(output[0], 0x62U);
+    BOOST_TEST_EQ(output[1], 0xc3U);
+    BOOST_TEST_EQ(output[2], 0xa9U);
+
+    encoder.reset(cbor::span_sink(output));
+    BOOST_TEST(encoder.begin_text(cbor::indefinite).has_value());
+    BOOST_TEST(encoder.begin_text_chunk(1).has_value());
+    BOOST_TEST(encoder.text_part("\xc3").has_value());
+    const auto bad_chunk = encoder.end_text_chunk();
+    if (BOOST_TEST(bad_chunk.has_error())) {
+        BOOST_TEST(bad_chunk.error().code == cbor::errc::invalid_utf8);
+    }
+    const auto before = output;
+    BOOST_TEST(encoder.text_chunk("x").has_error());
+    BOOST_TEST(output == before);
+
+    encoder.reset(cbor::span_sink(output));
+    BOOST_TEST(encoder.begin_text(cbor::indefinite).has_value());
+    BOOST_TEST(encoder.text_chunk("a").has_value());
+    BOOST_TEST(encoder.text_chunk("b").has_value());
+    BOOST_TEST(encoder.end_text().has_value());
+    const auto indefinite = encoder.finish();
+    if (BOOST_TEST(indefinite.has_value())) {
+        BOOST_TEST_EQ(*indefinite, 6U);
+    }
+    constexpr std::array<std::uint8_t, 6> expected{0x7f, 0x61, 'a', 0x61, 'b', 0xff};
+    for (std::size_t i = 0; i < expected.size(); ++i) {
+        BOOST_TEST_EQ(output[i], expected[i]);
+    }
+}
+
+void raw_half_bits_and_integer_boundaries_are_preserved() {
+    // Scenario: raw half bits and integer boundaries are preserved.
+    // Given all binary16 payloads and integer boundary values.
+    // When encode with the general profile.
+    // Then literal bit patterns and full wire arguments are preserved.
+
+    std::array<std::uint8_t, 9> output{};
+    cbor::bytes_encoder encoder{cbor::span_sink(output)};
+    for (std::uint32_t bits = 0; bits < 65536; ++bits) {
+        encoder.reset(cbor::span_sink(output));
+        BOOST_TEST(encoder.floating_point({cbor::float_width::binary16, bits}).has_value());
+        const auto written = encoder.finish();
+        if (!BOOST_TEST(written.has_value())) {
+            return;
+        }
+        BOOST_TEST_EQ(*written, 3U);
+        BOOST_TEST_EQ(output[0], 0xf9U);
+        BOOST_TEST_EQ(output[1], bits >> 8U);
+        BOOST_TEST_EQ(output[2], bits & 0xffU);
+    }
+    encoder.reset(cbor::span_sink(output));
+    BOOST_TEST(encoder.negative_integer(UINT64_MAX).has_value());
+    const auto minimum = encoder.finish();
+    if (BOOST_TEST(minimum.has_value())) {
+        BOOST_TEST_EQ(*minimum, 9U);
+    }
+    BOOST_TEST_EQ(output[0], 0x3bU);
+    for (std::size_t i = 1; i < 9; ++i) {
+        BOOST_TEST_EQ(output[i], 0xffU);
+    }
+}
+
+void counting_and_sink_errors_do_not_silently_truncate() {
+    // Scenario: counting and sink errors do not silently truncate.
+    // Given a counting sink and explicit sink failures.
+    // When measure and write output under bounds.
+    // Then counts are exact and failures are returned without silent truncation.
+
+    cbor::basic_encoder<cbor::counting_sink> encoder(cbor::counting_sink{});
+    BOOST_TEST(encoder.begin_array(2).has_value());
+    BOOST_TEST(encoder.text("ab").has_value());
+    BOOST_TEST(encoder.boolean(true).has_value());
+    BOOST_TEST(encoder.end_array().has_value());
+    const auto count = encoder.finish();
+    if (BOOST_TEST(count.has_value())) {
+        BOOST_TEST_EQ(*count, 5U);
+    }
+
+    std::array<std::uint8_t, 4> output{};
+    cbor::bytes_encoder invalid{cbor::span_sink(output)};
+    const auto simple = invalid.simple(20);
+    if (BOOST_TEST(simple.has_error())) {
+        BOOST_TEST(simple.error().code == cbor::errc::invalid_simple_value);
+    }
+    BOOST_TEST_EQ(invalid.bytes_written(), 0U);
+}
+
+}  // namespace
+
+int main() {
+    the_first_output_failure_is_sticky_until_explicit_reset();
+    containers_tags_and_completion_require_balanced_state();
+    streaming_strings_validate_transport_and_encoded_chunk_boundaries();
+    raw_half_bits_and_integer_boundaries_are_preserved();
+    counting_and_sink_errors_do_not_silently_truncate();
+    return boost::report_errors();
+}

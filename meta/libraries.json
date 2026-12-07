@@ -1,0 +1,16 @@
+{
+    "key": "cbor",
+    "name": "cbor",
+    "authors": [
+        "R"
+    ],
+    "description": "Native CBOR encoding, events and borrowed views with explicit storage.",
+    "category": [
+        "Serialization"
+    ],
+    "maintainers": [
+        "R <github.overboard312@passmail.net>"
+    ],
+    "cxxstd": "20",
+    "port-of": null
+}

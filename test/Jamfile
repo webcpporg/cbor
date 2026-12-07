@@ -1,0 +1,39 @@
+# Copyright (c) 2026 WebCpp.org
+#
+# Distributed under the Boost Software License, Version 1.0. (See
+# accompanying file LICENSE_1_0.txt or copy at
+# https://www.boost.org/LICENSE_1_0.txt)
+
+import webcpp ;
+
+project : requirements <library>/webcpp/cbor//cbor <library>/webcpp/cbor//codecs <library>/webcpp/cbor//document ;
+webcpp.targets native emscripten wasip2 wasip3 ;
+webcpp.headers-alone cbor : ../include ;
+webcpp.compile config : config_test.cpp ;
+webcpp.compile config_no_exceptions : config_test.cpp : <exception-handling>off ;
+webcpp.compile config_all_off : config_test.cpp
+    : <define>WEBCPP_NO_EXCEPTIONS <define>WEBCPP_TEST_CBOR_ALL_OFF ;
+webcpp.compile config_developer_defined : config_test.cpp
+    : <define>WEBCPP_CBOR_NO_EXCEPTIONS <define>WEBCPP_TEST_CBOR_DEVELOPER_DEFINED ;
+webcpp.run foundation : foundation_test.cpp ;
+webcpp.run wire : wire_test.cpp ;
+webcpp.run views : views_test.cpp ;
+webcpp.run iteration : iteration_test.cpp ;
+webcpp.run index : index_test.cpp ;
+webcpp.run parser : parser_test.cpp ;
+webcpp.run encoder : encoder_test.cpp ;
+webcpp.run profiles : profiles_test.cpp ;
+webcpp.run semantics : semantics_test.cpp ;
+webcpp.run codecs : codecs_test.cpp ;
+webcpp.run boost_json : boost_json_test.cpp : <library>/webcpp/cbor//boost_json ;
+webcpp.run document : document_test.cpp : <library>/webcpp/cbor//document ;
+webcpp.run acceptance : acceptance_test.cpp ;
+webcpp.run allocation : allocation_test.cpp allocation_support/hooks.cpp ;
+webcpp.run robustness : robustness_test.cpp ;
+webcpp.run corpus : corpus_test.cpp : <library>/webcpp/cbor//document ;
+webcpp.run all : all_test.cpp ;
+webcpp.compile fuzz : fuzz.cpp ;
+webcpp.run windows_macros : windows_macros_test.cpp ;
+webcpp.compile fuzz_semantics : fuzz_semantics.cpp ;
+webcpp.compile fuzz_encoder : fuzz_encoder.cpp ;
+webcpp.compile fuzz_dom : fuzz_dom.cpp : <library>/webcpp/cbor//document ;

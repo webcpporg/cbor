@@ -1,0 +1,19 @@
+# Copyright (c) 2026 WebCpp.org
+#
+# Distributed under the Boost Software License, Version 1.0. (See
+# accompanying file LICENSE_1_0.txt or copy at
+# https://www.boost.org/LICENSE_1_0.txt)
+
+project /webcpp/cbor ;
+
+alias cbor : : : : <include>include <library>/boost//headers
+    <library>/webcpp/config//config ;
+
+# Optional whole-value integration; the core target has no codecs dependency.
+alias codecs : : : : <library>cbor <library>/webcpp/codecs//codecs ;
+
+# Optional direct Boost.JSON value mappings.
+alias boost_json : : : : <library>codecs <library>/webcpp//boost_json ;
+
+# Optional exact document mappings.
+alias document : : : : <library>codecs <library>/webcpp/document//document ;
