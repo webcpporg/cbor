@@ -407,7 +407,9 @@ def generate():
             str(fixture["common"]).lower(), str(fixture["error"]), offset,
         ]
         names = ["id", "hex", "trace", "accepted", "semantic", "common", "error", "offset"]
-        values = [f".{name} = {value}" for name, value in zip(names, fields, strict=True)]
+        if len(names) != len(fields):
+            raise ValueError("Corpus fixture field count mismatch")
+        values = [f".{name} = {value}" for name, value in zip(names, fields)]
         header.append("  {" + ", ".join(values) + "},")
     header += ["},};", "} // namespace corpus", "#endif", "// clang-format on", ""]
     return {

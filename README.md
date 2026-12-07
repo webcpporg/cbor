@@ -30,8 +30,9 @@ Include `<webcpp/cbor/codecs.hpp>`, `<webcpp/cbor/adapters/boost_json.hpp>` or
 ## Documentation and examples
 
 The guide source is [doc/cbor.adoc](doc/cbor.adoc); B2 renders it with the generated
-API reference at `doc/html/index.html`. The collection publishes library pages at
-https://webcpp.org/libs/cbor/ after successful superproject integration.
+API reference at `doc/html/index.html`. After successful superproject integration,
+the development page is published at https://webcpporg.github.io/libs/cbor/.
+Tagged releases publish the corresponding page at https://webcpp.org/libs/cbor/.
 
 - [inspect.cpp](example/inspect.cpp) handles a deferred error while iterating.
 - [events.cpp](example/events.cpp) processes a root across transport buffers.
