@@ -18,4 +18,5 @@ section describes changes for the next version of the collection.
 * Added native CBOR encoding, incremental events and borrowed error-aware views.
 * Added exact value conversion through codecs, Boost.JSON and document adapters.
 * Added deterministic profiles, semantic validation and bounded caller-owned workspaces.
+* Fixed corpus verification on Python 3.9 without changing test vectors.
 // end::unreleased[]
