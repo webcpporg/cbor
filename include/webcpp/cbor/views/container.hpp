@@ -133,11 +133,12 @@ private:
     [[nodiscard]] bool at_end() const noexcept {
         if constexpr (Sequence) {
             return position_ == parent_.input.size();
+        } else {
+            if (!parent_.value.indefinite) {
+                return index_ == parent_.value.argument;
+            }
+            return position_ < parent_.input.size() && parent_.input[position_] == 0xff;
         }
-        if (!parent_.value.indefinite) {
-            return index_ == parent_.value.argument;
-        }
-        return position_ < parent_.input.size() && parent_.input[position_] == 0xff;
     }
 
     /** Prepares a stable cached result or normal end. */

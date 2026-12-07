@@ -19,4 +19,5 @@ section describes changes for the next version of the collection.
 * Added exact value conversion through codecs, Boost.JSON and document adapters.
 * Added deterministic profiles, semantic validation and bounded caller-owned workspaces.
 * Fixed corpus verification on Python 3.9 without changing test vectors.
+* Fixed MSVC compilation of sequence traversal and allocation instrumentation.
 // end::unreleased[]

@@ -5,6 +5,7 @@
 // https://www.boost.org/LICENSE_1_0.txt)
 #include <array>
 #include <boost/core/lightweight_test.hpp>
+#include <cstdint>
 #include <new>
 #include <span>
 #include <webcpp/cbor/adapters/handler.hpp>
@@ -19,6 +20,27 @@
 
 namespace {
 namespace cbor = webcpp::cbor;
+
+void aligned_allocation_hooks_observe_and_release_memory() {
+    // Scenario: aligned allocation instrumentation.
+    // Given zero-sized and non-multiple requests with 64-byte alignment.
+    // When allocate and release scalar and array storage through the replacements.
+    // Then each allocation is counted once, aligned correctly and released safely.
+
+    constexpr std::align_val_t alignment{64};
+    for (auto const size : std::array<std::size_t, 2>{0, 65}) {
+        const auto before = allocation_hooks::count();
+        void* scalar = ::operator new(size, alignment);
+        BOOST_TEST_EQ(allocation_hooks::count(), before + 1);
+        BOOST_TEST_EQ(reinterpret_cast<std::uintptr_t>(scalar) % 64, 0U);
+        ::operator delete(scalar, alignment);
+
+        void* array = ::operator new[](size, alignment);
+        BOOST_TEST_EQ(allocation_hooks::count(), before + 2);
+        BOOST_TEST_EQ(reinterpret_cast<std::uintptr_t>(array) % 64, 0U);
+        ::operator delete[](array, alignment);
+    }
+}
 
 /** Exercises lazy descriptor copies and advancement inside the measured interval. */
 bool check_lazy(cbor::bytes_view input) {
@@ -141,6 +163,7 @@ int main() {
     void* check = ::operator new(8);
     BOOST_TEST_EQ(allocation_hooks::count(), before + 1);
     ::operator delete(check);
+    aligned_allocation_hooks_observe_and_release_memory();
     bounded_core();
     return boost::report_errors();
 }
