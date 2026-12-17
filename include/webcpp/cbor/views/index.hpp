@@ -357,7 +357,7 @@ public:
             if (!first) {
                 return first.error();
             }
-            const auto second = [&]() -> basic_result<checked_child, Traits> {
+            const auto second = [&] -> basic_result<checked_child, Traits> {
                 if constexpr (Map) {
                     return child(path_kind::map_value);
                 } else {
