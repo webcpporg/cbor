@@ -180,12 +180,14 @@ template <class T, class A>
         if (auto* text = source.if_string()) {
             return std::string(text->get());
         }
+        return detail::value_failure(errc::type_mismatch);
     } else if constexpr (std::same_as<T, basic_value<A>>) {
         return source;
     } else if constexpr (std::same_as<T, basic_byte_string<A>>) {
         if (auto* data = source.if_bytes()) {
             return *data;
         }
+        return detail::value_failure(errc::type_mismatch);
     } else if constexpr (detail::binary_range<T> && !std::ranges::view<T>) {
         return detail::bytes_to_native<T>(source);
     } else if constexpr (detail::associative_range<T>) {
@@ -195,7 +197,6 @@ template <class T, class A>
     } else {
         return detail::value_failure(errc::unsupported_representation);
     }
-    return detail::value_failure(errc::type_mismatch);
 }
 
 namespace detail {

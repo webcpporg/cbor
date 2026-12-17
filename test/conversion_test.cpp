@@ -37,7 +37,30 @@ struct webcpp::cbor::value_traits<algorithm> {
     }
 };
 
+namespace {
+void text_and_bytes() {
+    // Scenario: exact extraction of owned text and binary strings.
+    // Given equivalent octets represented by distinct CBOR kinds.
+    auto const text = cb::try_value_from(std::string("id"));
+    if (!BOOST_TEST(text.has_value())) {
+        return;
+    }
+    cb::value const bytes = cb::byte_string{0x69, 0x64};
+    // When the native conversions select the matching or opposite kind.
+    auto const as_text = cb::try_value_to<std::string>(*text);
+    auto const as_bytes = cb::try_value_to<cb::byte_string>(bytes);
+    auto const wrong_text = cb::try_value_to<std::string>(bytes);
+    auto const wrong_bytes = cb::try_value_to<cb::byte_string>(*text);
+    // Then only matching kinds succeed and each mismatch retains its diagnostic.
+    BOOST_TEST(as_text && *as_text == "id");
+    BOOST_TEST(as_bytes && *as_bytes == bytes.get_bytes());
+    BOOST_TEST(!wrong_text && wrong_text.error().code == cb::errc::type_mismatch);
+    BOOST_TEST(!wrong_bytes && wrong_bytes.error().code == cb::errc::type_mismatch);
+}
+}  // namespace
+
 int main() {
+    text_and_bytes();
     // Scenario: a protocol type delegates its numeric bounds to the DOM.
     // Given a signed COSE algorithm label.
     auto custom = cb::try_value_from(algorithm{.label = -7});

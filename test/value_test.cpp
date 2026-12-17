@@ -132,8 +132,9 @@ void mutation_contracts() {
             }
             if constexpr (std::same_as<type, cb::text_string>) {
                 return payload.try_append("\xc2").has_value();
+            } else {
+                return true;
             }
-            return true;
         },
         v);
     // Then the failed edit preserves the previous payload.
