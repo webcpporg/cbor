@@ -14,12 +14,12 @@ binary, cborg 7.0.1 and cbor-x 1.6.9.
 [cols="1,1,1,1,1",options="header"]
 |===
 | Browser | Input | WebCPP Wasm | cborg | cbor-x
-| Chrome | jade | 2.097 | 0.838 | 0.599
-| Chrome | integers | 74.512 | 21.631 | 11.255
-| Chrome | binary | 2.393 | 6.616 | 5.896
-| Firefox | jade | 11.475 | 0.977 | 0.885
-| Firefox | integers | 484.375 | 44.922 | 13.672
-| Firefox | binary | 5.005 | 11.475 | 10.742
+| Chrome | jade | 2.069 | 0.832 | 0.589
+| Chrome | integers | 73.828 | 21.484 | 11.133
+| Chrome | binary | 2.374 | 6.238 | 5.725
+| Firefox | jade | 16.602 | 0.977 | 0.870
+| Firefox | integers | 625.000 | 43.945 | 13.428
+| Firefox | binary | 7.568 | 11.475 | 10.742
 |===
 
 [#cbor-browser-memory]

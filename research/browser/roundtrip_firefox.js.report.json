@@ -3,7 +3,7 @@
   "mode": "check",
   "browser": "148.0.2",
   "host": "linux-arm64",
-  "recorded": "2026-12-17T12:33:23.572Z",
+  "recorded": "2026-12-17T12:52:28.796Z",
   "packages": {
     "cborg": "7.0.1",
     "cbor-x": "1.6.9",
