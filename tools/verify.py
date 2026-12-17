@@ -44,7 +44,7 @@ def main() -> int:
     if not tests:
         parser.error("No tests selected")
     flags = [
-        "-std=c++20", "-Wall", "-Wextra", "-Wpedantic", "-Werror",
+        "-std=c++23", "-Wall", "-Wextra", "-Wpedantic", "-Werror",
         "-I" + str(source / "include"),
         "-I" + str(args.webcpp / "libs/config/include"),
         "-isystem", str(boost),

@@ -1,6 +1,6 @@
 # webcpp::cbor
 
-Native header-only C++20 CBOR encoding, incremental events and borrowed views.
+Native header-only C++23 CBOR encoding, incremental events and borrowed views.
 The library owns its wire implementation and uses no external CBOR backend.
 Core operations use bounded state and explicit caller storage. Optional adapters
 map values directly to Boost.JSON and webcpp::document through webcpp::codecs.

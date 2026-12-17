@@ -54,7 +54,7 @@ def build(args: argparse.Namespace, source: Path, surface: str, destination: Pat
     if compiler is None:
         raise ValueError("The selected compiler is unavailable")
     command = [
-        compiler, "-std=c++20", "-O1", "-g", "-fno-omit-frame-pointer",
+        compiler, "-std=c++23", "-O1", "-g", "-fno-omit-frame-pointer",
         "-fsanitize=fuzzer,address,undefined",
         "-fno-sanitize-recover=all",
         "-I" + str(source / "include"),

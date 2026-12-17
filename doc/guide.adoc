@@ -13,7 +13,7 @@ Use this library when a protocol, stored record or message requires those bytes.
 Its native wire implementation has no external CBOR backend.
 
 Install the library inside the webcpp superproject, with Boost 1.92 or newer and
-a {cpp}20 compiler. The superproject's AGENTS.md describes toolset configuration.
+a {cpp}23 compiler. The superproject's AGENTS.md describes toolset configuration.
 Build and run the first example:
 
 [source,bash]
