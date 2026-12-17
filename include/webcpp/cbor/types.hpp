@@ -21,7 +21,7 @@ using bytes_view = std::span<std::uint8_t const>;
 using writable_bytes = std::span<std::uint8_t>;
 
 /** The structural kind of a value after its leading tags. */
-enum class kind {
+enum class wire_kind {
     /** Major type zero. */ unsigned_integer,
     /** Major type one. */ negative_integer,
     /** Binary payload. */ byte_string,

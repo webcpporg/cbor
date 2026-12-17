@@ -4,7 +4,7 @@
     "authors": [
         "R"
     ],
-    "description": "Native CBOR encoding, events and borrowed views with explicit storage.",
+    "description": "CBOR encoding, incremental events, borrowed views and editable values.",
     "category": [
         "Serialization"
     ],

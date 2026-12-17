@@ -1,0 +1,33 @@
+# Copyright (c) 2026 WebCpp.org
+#
+# Distributed under the Boost Software License, Version 1.0. (See
+# accompanying file LICENSE_1_0.txt or copy at
+# https://www.boost.org/LICENSE_1_0.txt)
+
+import webcpp ;
+
+webcpp.targets emscripten ;
+webcpp.original node ;
+
+# Reuse the complete acceptance program. The page runs main once, checks its
+# exit status and then drives the editable DOM through the same module.
+.requirements = <library>/webcpp/cbor//cbor <variant>release
+    <linkflags>-sMODULARIZE=1 <linkflags>-sEXPORT_ES6=1 <linkflags>-sENVIRONMENT=web
+    <linkflags>-sINVOKE_RUN=0 <linkflags>-sALLOW_MEMORY_GROWTH=1
+    <linkflags>-sEXPORTED_FUNCTIONS=_main,_malloc,_free
+    <linkflags>-sEXPORTED_RUNTIME_METHODS=HEAPU8 <linkflags>-sSTACK_SIZE=1048576
+    <dependency>compare.mjs <webcpp-drive-timeout>180 ;
+
+.drives = ;
+for local engine in chrome firefox
+{
+    webcpp.drive roundtrip_$(engine) : ../acceptance_test.cpp browser.cpp
+        : $(.requirements) <exception-handling>on
+        : run.mjs : $(engine) check : emscripten ;
+    webcpp.drive roundtrip_$(engine)_no_exceptions : ../acceptance_test.cpp browser.cpp
+        : $(.requirements) <exception-handling>off
+        : run.mjs : $(engine) measure : emscripten ;
+    .drives += roundtrip_$(engine) roundtrip_$(engine)_no_exceptions ;
+}
+
+webcpp.lane browser : $(.drives) : emscripten ;

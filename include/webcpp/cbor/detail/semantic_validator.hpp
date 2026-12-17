@@ -294,7 +294,7 @@ class semantic_validator {
                 return invalid(value);
             }
         } else if (number == 1) {
-            if (value.major > 1 && value.type != kind::floating_point) {
+            if (value.major > 1 && value.type != wire_kind::floating_point) {
                 return invalid(value);
             }
         } else if (number == 2 || number == 3 || number == 24) {

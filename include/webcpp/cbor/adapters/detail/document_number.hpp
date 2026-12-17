@@ -8,6 +8,7 @@
 #define WEBCPP_CBOR_DETAIL_DOCUMENT_NUMBER_HPP
 #include <webcpp/cbor/config.hpp>
 
+#include <algorithm>
 #include <array>
 #include <bit>
 #include <limits>
@@ -104,7 +105,8 @@ struct document_coefficient {
 inline bool same_document_digits(webcpp::document::decimal_digits const& a,
                                  webcpp::document::decimal_digits const& b) {
     return a.negative == b.negative && a.count == b.count && a.point == b.point &&
-           std::equal(a.digits.begin(), a.digits.begin() + a.count, b.digits.begin());
+           std::ranges::equal(std::span(a.digits).first(a.count),
+                              std::span(b.digits).first(b.count));
 }
 
 /** Expands the exact IEEE rational with integer arithmetic; no decimal sees a

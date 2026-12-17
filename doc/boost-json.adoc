@@ -1,0 +1,85 @@
+// Copyright (c) 2026 WebCpp.org
+//
+// Distributed under the Boost Software License, Version 1.0. (See
+// accompanying file LICENSE_1_0.txt or copy at
+// https://www.boost.org/LICENSE_1_0.txt)
+
+
+[#cbor-boost]
+== What WebCPP shares with Boost.JSON
+
+A client that already stores a JSON object can keep using
+https://www.boost.org/latest/libs/json/doc/html/ref/value.html[boost::json::value].
+A client editing COSE keys needs typed map keys and byte strings. WebCPP
+provides a separate owning `cb::value` for that larger data model. Both
+routes consume CBOR directly. Neither serializes to JSON text along the way.
+
+[#cbor-boost-adapter]
+=== Where the Boost.JSON code runs
+
+Include `<webcpp/cbor/adapters/boost_json.hpp>` and link `/webcpp/cbor//boost_json`.
+The <<cbor-codecs,codecs example>> uses the actual Boost.JSON containers.
+On input, the adapter reads WebCPP CBOR events and constructs
+https://www.boost.org/latest/libs/json/doc/html/ref/object.html[boost::json::object],
+https://www.boost.org/latest/libs/json/doc/html/ref/array.html[boost::json::array]
+and scalar values. `adapters::boost_json_context::storage` is a
+https://www.boost.org/latest/libs/json/doc/html/ref/storage_ptr.html[boost::json::storage_ptr].
+Its resource must remain valid until the last dependent value is destroyed.
+On output, the adapter visits those same containers and feeds the WebCPP
+binary encoder directly. There is no intervening `cb::value` allocation.
+The https://www.boost.org/latest/libs/json/doc/html/examples.html#cbor[Boost.JSON CBOR example]
+illustrates a related use of its value type. The WebCPP implementation has its
+own reader, encoder, validation rules and diagnostics.
+
+Use https://www.boost.org/latest/libs/json/doc/html/ref/value_from.html[boost::json::value_from]
+and https://www.boost.org/latest/libs/json/doc/html/ref/try_value_to.html[boost::json::try_value_to]
+for existing JSON conversions on that side of the boundary.
+The <<cbor-dom,projection table>> lists which CBOR inputs can round-trip
+through those containers. A byte string or negative integer key fails this
+projection. The adapter never invents a marker object or a base64 convention.
+
+[#cbor-boost-native]
+=== Where a parallel interface is necessary
+
+https://www.boost.org/latest/libs/json/doc/html/ref/basic_parser.html[Boost.JSON basic_parser]
+parses JSON text and lets the application select the event handler.
+Replacing that handler changes how JSON events are consumed. It cannot change
+the input grammar or add alternatives to
+https://www.boost.org/latest/libs/json/doc/html/ref/kind.html[boost::json::kind].
+In WebCPP, `basic_parser` reads CBOR headers and payloads. A handler builds
+the editable tree and a writer sends it to the same encoder used by streaming
+clients. The tree uses https://www.boost.org/libs/variant2/[Boost.Variant2]
+for alternatives and https://www.boost.org/libs/container/[Boost.Container]
+for allocator-aware strings and sequences. Its containers own CBOR children.
+
+[cols="2,2,3",options="header"]
+|===
+| Boost.JSON | WebCPP CBOR | Practical consequence
+| `js::value(42)` | `+cb::value{42}+` | An integer. Use an explicit `+cb::array{42}+`
+for a one-element array. Boost.JSON initializer-list rules differ.
+| `v.is_structured()` | `v.is_structured()` | CBOR includes arrays, maps
+and tags. `v.get_tag().value()` gives the single child after a tag check.
+| `v.as_object().at("id")` | `v.as_map().at("id")` | Text can use the
+convenience `v.at("id")`. A map can also have non-text keys.
+| `v.at(0)` | `v.at(0)` | Both address the first array element.
+`v.as_map().at(0)` addresses an integer key.
+| https://www.boost.org/latest/libs/json/doc/html/ref/value/as_int64.html[as_int64()] and `as_uint64()`
+| `v.as_integer()` | CBOR preserves the sign flag and unsigned argument.
+| https://www.boost.org/latest/libs/json/doc/html/ref/value/try_to_number.html[try_to_number<T>()]
+| `v.try_to_number<T>()` | WebCPP rejects precision loss, including integer
+rounding on conversion to a floating-point type.
+| `v.as_double()` | `v.as_floating_point()` | Read width and bits.
+Use checked conversion for arithmetic.
+| `v.as_string()` | `v.as_string().get()` | Text is validated UTF-8.
+Binary data lives separately in `v.as_bytes()`.
+| `js::parse` and `js::serialize` | `cb::parse` and `cb::serialize`
+| The latter accept and produce binary data. `try_parse` and `try_serialize`
+return results even with exceptions disabled.
+| `js::value_from` and `js::try_value_to<T>`
+| `cb::try_value_from` and `cb::try_value_to<T>`
+| Native conversions use `value_traits<T>` for custom types.
+|===
+
+When migrating older WebCPP event and view code, use `wire_kind` for the
+classification of encoded items. `kind` identifies the active document
+alternative. For example, both integer wire forms produce `kind::integer`.

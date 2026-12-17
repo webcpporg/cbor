@@ -310,7 +310,7 @@ using byte_chunk_range = basic_chunk_range<default_traits, false>;
 */
 template <class Traits>
 inline basic_result<basic_text_view<Traits>, Traits> basic_item_view<Traits>::as_text() const {
-    if (type() != kind::text_string) {
+    if (type() != wire_kind::text_string) {
         return conversion_error(errc::type_mismatch);
     }
     return basic_text_view<Traits>(state_);
@@ -323,7 +323,7 @@ inline basic_result<basic_text_view<Traits>, Traits> basic_item_view<Traits>::as
 template <class Traits>
 inline basic_result<basic_byte_string_view<Traits>, Traits> basic_item_view<Traits>::as_bytes()
     const {
-    if (type() != kind::byte_string) {
+    if (type() != wire_kind::byte_string) {
         return conversion_error(errc::type_mismatch);
     }
     return basic_byte_string_view<Traits>(state_);

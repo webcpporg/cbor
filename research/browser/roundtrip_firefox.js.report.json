@@ -1,0 +1,43 @@
+{
+  "engine": "firefox",
+  "mode": "check",
+  "browser": "148.0.2",
+  "host": "linux-arm64",
+  "recorded": "2026-12-17T12:52:28.796Z",
+  "packages": {
+    "cborg": "7.0.1",
+    "cbor-x": "1.6.9",
+    "playwright": "1.59.0"
+  },
+  "wasmSha256": "27fbd4b3069f74e0a242e42dec45944d7cda249378a0d6b6a827961658b0d67c",
+  "agent": "Mozilla/5.0 (X11; Linux x86_64; rv:148.0) Gecko/20100101 Firefox/148.0",
+  "acceptanceStatus": 0,
+  "acceptanceFixtures": 338,
+  "examples": [
+    "webauthn",
+    "jade",
+    "nestedTags",
+    "typedKeys",
+    "fullNegative",
+    "rawFloat"
+  ],
+  "diagnostics": [
+    "truncated",
+    "unexpectedBreak",
+    "invalidUtf8",
+    "trailingData",
+    "duplicateKey"
+  ],
+  "rows": {
+    "jade": {
+      "bytes": 70
+    },
+    "integers": {
+      "bytes": 2795
+    },
+    "binary": {
+      "bytes": 65541
+    }
+  },
+  "image": "mcr.microsoft.com/playwright:v1.59.0-noble@sha256:11707c5282fec52f0705aad3a23f46b3409b3de4aed378b3dbe118d8b8c87b67"
+}

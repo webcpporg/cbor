@@ -1,0 +1,45 @@
+// Copyright (c) 2026 WebCpp.org
+//
+// Distributed under the Boost Software License, Version 1.0. (See
+// accompanying file LICENSE_1_0.txt or copy at
+// https://www.boost.org/LICENSE_1_0.txt)
+
+
+[#cbor-overview]
+== CBOR in a protocol
+
+A wallet request can contain a binary script. A passkey credential uses integer
+labels, including negative labels, to distinguish parts of a public key.
+Concise Binary Object Representation (CBOR) encodes both directly. The same
+format works for a sensor writing successive samples to a file and a client
+receiving a message in several network packets.
+
+A small example is `A1 21 42 00 FF` in hexadecimal. `A1` starts a map with one
+entry. `21` represents the integer -2. `42` introduces two bytes, `00 FF`.
+The key is an integer and the payload is binary. Treating either as a text
+string changes the document.
+
+[cols="2,4",options="header"]
+|===
+| Specification | When to consult it
+| https://www.rfc-editor.org/rfc/rfc8949.html[RFC 8949, CBOR]
+| The data model, binary encoding, validity rules and deterministic profiles.
+It supersedes RFC 7049. https://www.rfc-editor.org/rfc/rfc8949.html#appendix-A[Appendix A]
+gives annotated test vectors.
+| https://www.rfc-editor.org/rfc/rfc8742.html[RFC 8742, CBOR Sequences]
+| Consecutive items with no extra separator. Consume one prefix and keep the
+remaining bytes for the next item.
+| https://www.rfc-editor.org/rfc/rfc8610.html[RFC 8610, CDDL]
+| A notation for describing a protocol schema. Applications enforce their own
+field types, required labels and constraints.
+| https://www.rfc-editor.org/rfc/rfc9052.html[RFC 9052, COSE] and
+https://www.rfc-editor.org/rfc/rfc9053.html[RFC 9053, algorithms]
+| Key structures and algorithm identifiers. A CBOR decoder can read the
+fields. The protocol must validate the key and perform cryptographic checks.
+|===
+
+Include `<webcpp/cbor/dom.hpp>` to <<cbor-owned,edit a complete message>> or
+`<webcpp/cbor.hpp>` to use <<cbor-layers,borrowed and streaming operations>>.
+For applications already using JSON types, see <<cbor-boost,the Boost.JSON integration>>.
+Compare <<cbor-benchmarks,native speed and memory>> and
+<<cbor-browser,WebAssembly and JavaScript in browsers>> by workload.

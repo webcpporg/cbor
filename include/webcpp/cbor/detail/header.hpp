@@ -25,7 +25,7 @@ struct traversal_state {
 /** Recognized wire header without any borrowed parser-state reference. */
 struct header {
     /** Untagged structural kind. */
-    kind type{};
+    wire_kind type{};
     /** Untagged major type. */
     std::uint8_t major{};
     /** Untagged additional information. */
@@ -75,29 +75,29 @@ inline basic_result<void, Traits> check_read_options(read_options const& options
 }
 
 /** Maps a legal major-type and simple header to its structural kind. */
-inline kind header_kind(header const& value) noexcept {
+inline wire_kind header_kind(header const& value) noexcept {
     switch (value.major) {
-        case 0: return kind::unsigned_integer;
-        case 1: return kind::negative_integer;
-        case 2: return kind::byte_string;
-        case 3: return kind::text_string;
-        case 4: return kind::array;
-        case 5: return kind::map;
+        case 0: return wire_kind::unsigned_integer;
+        case 1: return wire_kind::negative_integer;
+        case 2: return wire_kind::byte_string;
+        case 3: return wire_kind::text_string;
+        case 4: return wire_kind::array;
+        case 5: return wire_kind::map;
         default: break;
     }
     if (value.additional >= 25) {
-        return kind::floating_point;
+        return wire_kind::floating_point;
     }
     if (value.additional == 20 || value.additional == 21) {
-        return kind::boolean;
+        return wire_kind::boolean;
     }
     if (value.additional == 22) {
-        return kind::null;
+        return wire_kind::null;
     }
     if (value.additional == 23) {
-        return kind::undefined;
+        return wire_kind::undefined;
     }
-    return kind::simple;
+    return wire_kind::simple;
 }
 
 /** Returns a layered input's sticky mapping failure, absent for contiguous spans. */

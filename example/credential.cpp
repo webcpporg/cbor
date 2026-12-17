@@ -1,0 +1,43 @@
+// Copyright (c) 2026 WebCpp.org
+//
+// Distributed under the Boost Software License, Version 1.0. (See
+// accompanying file LICENSE_1_0.txt or copy at
+// https://www.boost.org/LICENSE_1_0.txt)
+
+#include <array>
+#include <cstdint>
+#include <iostream>
+#include <webcpp/cbor/dom.hpp>
+
+// tag::program[]
+int main() {
+    namespace cb = webcpp::cbor;
+    // WebAuthn Level 3, example EC2 credential public key.
+    constexpr std::array<std::uint8_t, 77> input{
+        0xa5, 0x01, 0x02, 0x03, 0x26, 0x20, 0x01, 0x21, 0x58, 0x20, 0x65, 0xed, 0xa5,
+        0xa1, 0x25, 0x77, 0xc2, 0xba, 0xe8, 0x29, 0x43, 0x7f, 0xe3, 0x38, 0x70, 0x1a,
+        0x10, 0xaa, 0xa3, 0x75, 0xe1, 0xbb, 0x5b, 0x5d, 0xe1, 0x08, 0xde, 0x43, 0x9c,
+        0x08, 0x55, 0x1d, 0x22, 0x58, 0x20, 0x1e, 0x52, 0xed, 0x75, 0x70, 0x11, 0x63,
+        0xf7, 0xf9, 0xe4, 0x0d, 0xdf, 0x9f, 0x34, 0x1b, 0x3d, 0xc9, 0xba, 0x86, 0x0a,
+        0xf7, 0xe0, 0xca, 0x7c, 0xa7, 0xe9, 0xee, 0xcd, 0x00, 0x84, 0xd1, 0x9c,
+    };
+    auto key = cb::try_parse(input);
+    if (!key || !key->is_map()) {
+        return 1;
+    }
+    auto const& labels = key->get_map();
+    auto const alg = labels.try_at(3);
+    auto const x = labels.try_at(-2);
+    if (!alg || !x) {
+        return 1;
+    }
+    auto number = alg->try_to_number<int>();
+    auto const bytes = x->try_as_bytes();
+    if (!number || !bytes || bytes->size() != 32) {
+        return 1;
+    }
+    std::cout << "algorithm " << *number << ", x occupies " << bytes->size() << " bytes\n";
+    return 0;
+}
+
+// end::program[]

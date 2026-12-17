@@ -19,6 +19,9 @@ namespace webcpp::cbor {
  A reader provides read(Reader&, Context const&) returning basic_result<T,traits_type>.
  It consumes document_begin and one complete value; consuming document_end is optional.
  Repeated counting/writing calls must observe stable input and equivalent context policy.
+ The optional editable DOM supports from(source, allocator) for try_value_from and
+ to(value) for try_value_to. These return a result containing the converted owner
+ or application type. They are independent of the wire read and write operations.
  @tparam T The adapted application or DOM value type.
 */
 template <class T>

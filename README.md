@@ -1,6 +1,6 @@
 # webcpp::cbor
 
-Native header-only C++20 CBOR encoding, incremental events and borrowed views.
+Native header-only C++20 CBOR with editable values, incremental events and borrowed views.
 The library owns its wire implementation and uses no external CBOR backend.
 Core operations use bounded state and explicit caller storage. Optional adapters
 map values directly to Boost.JSON and webcpp::document through webcpp::codecs.
@@ -24,6 +24,9 @@ python3 libs/cbor/tools/import_corpus.py --check
 ```
 
 Include `<webcpp/cbor.hpp>` for the core, or individual responsibility headers.
+Include `<webcpp/cbor/dom.hpp>` for `try_parse`, `value`, `stream_parser`,
+`try_serialize` and application conversions. This optional tree uses Boost.Variant2
+and Boost.Container. It preserves byte strings, tags and arbitrary map keys.
 Include `<webcpp/cbor/codecs.hpp>`, `<webcpp/cbor/adapters/boost_json.hpp>` or
 `<webcpp/cbor/adapters/document.hpp>` explicitly for optional integration.
 
@@ -34,9 +37,19 @@ API reference at `doc/html/index.html`. After successful superproject integratio
 the development page is published at https://webcpporg.github.io/libs/cbor/.
 Tagged releases publish the corresponding page at https://webcpp.org/libs/cbor/.
 
+- [build_message.cpp](example/build_message.cpp) builds a tagged telemetry frame.
+- [credential.cpp](example/credential.cpp) reads COSE key labels from a WebAuthn example.
+- [edit.cpp](example/edit.cpp) edits a Jade request and retains the original.
+- [stream.cpp](example/stream.cpp) reconstructs a fragmented message and appends a sample.
 - [inspect.cpp](example/inspect.cpp) handles a deferred error while iterating.
 - [events.cpp](example/events.cpp) processes a root across transport buffers.
 - [codecs.cpp](example/codecs.cpp) converts a Boost.JSON value directly.
+
+See [Boost.JSON interoperability](doc/boost-json.adoc) for the direct JSON
+adapter and the differences from the editable tree. The [native comparison](doc/benchmarks.adoc)
+reports time and allocation measurements. The [browser comparison](doc/browser.adoc)
+explains how to run `b2 toolset=emscripten libs/cbor/test/browser//browser`
+in Chrome and Firefox with cborg and cbor-x.
 
 The [corpus manifest](research/corpus-manifest.json) records every fixture,
 license, source commit, expected result and deliberate policy difference.

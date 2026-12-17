@@ -37,3 +37,9 @@ webcpp.run windows_macros : windows_macros_test.cpp ;
 webcpp.compile fuzz_semantics : fuzz_semantics.cpp ;
 webcpp.compile fuzz_encoder : fuzz_encoder.cpp ;
 webcpp.compile fuzz_dom : fuzz_dom.cpp : <library>/webcpp/cbor//document ;
+
+webcpp.run value : value_test.cpp ;
+webcpp.run dom_wire : dom_wire_test.cpp ;
+webcpp.run conversion : conversion_test.cpp ;
+webcpp.run interprocess : interprocess_test.cpp : <exception-handling>on : native ;
+build-project browser ;

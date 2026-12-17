@@ -57,7 +57,7 @@ void exact_integer_headers_and_truncation() {
         if (!BOOST_TEST(value.has_value())) {
             return;
         }
-        BOOST_TEST(value->type == cbor::kind::unsigned_integer);
+        BOOST_TEST(value->type == cbor::wire_kind::unsigned_integer);
         BOOST_TEST_EQ(value->argument, fixture.argument);
         BOOST_TEST_EQ(value->payload, fixture.size);
         for (std::size_t length = 0; length < fixture.size; ++length) {
@@ -83,7 +83,7 @@ void exact_integer_headers_and_truncation() {
     });
     const auto negative = read(minimum);
     if (BOOST_TEST(negative.has_value())) {
-        BOOST_TEST(negative->type == cbor::kind::negative_integer);
+        BOOST_TEST(negative->type == cbor::wire_kind::negative_integer);
         BOOST_TEST_EQ(negative->argument, UINT64_MAX);
     }
 }
@@ -157,7 +157,7 @@ void all_half_payloads_are_exact() {
         if (!BOOST_TEST(value.has_value())) {
             return;
         }
-        BOOST_TEST(value->type == cbor::kind::floating_point);
+        BOOST_TEST(value->type == cbor::wire_kind::floating_point);
         const auto raw = value->floating();
         BOOST_TEST(raw.width == cbor::float_width::binary16);
         BOOST_TEST_EQ(raw.bits, bits);

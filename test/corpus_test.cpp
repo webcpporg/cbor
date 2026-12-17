@@ -26,8 +26,8 @@ struct view_step {
 /** Reads independent scalar fields from one lazy descriptor. */
 bool view_scalar(cbor::views::item_view const& item, corpus::trace& out) {
     switch (item.type()) {
-        case cbor::kind::unsigned_integer:
-        case cbor::kind::negative_integer: {
+        case cbor::wire_kind::unsigned_integer:
+        case cbor::wire_kind::negative_integer: {
             auto value = item.as_integer();
             if (!BOOST_TEST(value.has_value())) {
                 return false;
@@ -35,7 +35,7 @@ bool view_scalar(cbor::views::item_view const& item, corpus::trace& out) {
             out.value += (value->negative ? "n:" : "u:") + std::to_string(value->argument) + ";";
             return true;
         }
-        case cbor::kind::floating_point: {
+        case cbor::wire_kind::floating_point: {
             auto value = item.as_float_bits();
             if (!BOOST_TEST(value.has_value())) {
                 return false;
@@ -43,7 +43,7 @@ bool view_scalar(cbor::views::item_view const& item, corpus::trace& out) {
             out(cbor::event_view(cbor::event_kind::floating_point, cbor::event_location(), *value));
             return true;
         }
-        case cbor::kind::boolean: {
+        case cbor::wire_kind::boolean: {
             auto value = item.as_bool();
             if (!BOOST_TEST(value.has_value())) {
                 return false;
@@ -51,9 +51,9 @@ bool view_scalar(cbor::views::item_view const& item, corpus::trace& out) {
             out.value += *value ? "true;" : "false;";
             return true;
         }
-        case cbor::kind::null: out.value += "null;"; return true;
-        case cbor::kind::undefined: out.value += "undefined;"; return true;
-        case cbor::kind::simple: {
+        case cbor::wire_kind::null: out.value += "null;"; return true;
+        case cbor::wire_kind::undefined: out.value += "undefined;"; return true;
+        case cbor::wire_kind::simple: {
             auto value = item.as_simple();
             if (!BOOST_TEST(value.has_value())) {
                 return false;
@@ -147,10 +147,10 @@ bool view_trace_node(cbor::views::item_view const& item, corpus::trace& out,
         out.value += "tag:" + std::to_string(tag) + ";";
     }
     switch (item.type()) {
-        case cbor::kind::text_string: return view_text_string(item, out);
-        case cbor::kind::byte_string: return view_byte_string(item, out);
-        case cbor::kind::array: return view_array(item, out, pending);
-        case cbor::kind::map: return view_map(item, out, pending);
+        case cbor::wire_kind::text_string: return view_text_string(item, out);
+        case cbor::wire_kind::byte_string: return view_byte_string(item, out);
+        case cbor::wire_kind::array: return view_array(item, out, pending);
+        case cbor::wire_kind::map: return view_map(item, out, pending);
         default: return view_scalar(item, out);
     }
 }

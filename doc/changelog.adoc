@@ -15,6 +15,9 @@ section describes changes for the next version of the collection.
 === Unreleased
 
 // tag::unreleased[]
+* Added editable CBOR values, exact conversions and incremental document parsing.
+* *Breaking change:* Changed the wire discriminator from `kind` to `wire_kind`.
+* Added tested protocol examples and native and browser performance comparisons.
 * Added native CBOR encoding, incremental events and borrowed error-aware views.
 * Added exact value conversion through codecs, Boost.JSON and document adapters.
 * Added deterministic profiles, semantic validation and bounded caller-owned workspaces.
