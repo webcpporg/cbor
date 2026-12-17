@@ -41,6 +41,9 @@ def main() -> int:
     tests = sorted((source / "test").glob("*_test.cpp")) if "all" in args.tests else [
         source / "test" / f"{name}_test.cpp" for name in args.tests
     ]
+    if args.no_exceptions and "all" in args.tests:
+        # Boost.Interprocess requires exceptions. Match the native-only B2 target.
+        tests = [test for test in tests if test.stem != "interprocess_test"]
     if not tests:
         parser.error("No tests selected")
     flags = [

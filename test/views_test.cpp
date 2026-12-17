@@ -31,7 +31,7 @@ void lazy_headers_do_not_claim_complete_validation() {
     if (!BOOST_TEST(document.has_value())) {
         return;
     }
-    BOOST_TEST(document->root().type() == cbor::kind::array);
+    BOOST_TEST(document->root().type() == cbor::wire_kind::array);
     const auto checked = document->validate();
     if (BOOST_TEST(checked.has_error())) {
         BOOST_TEST(checked.error().code == cbor::errc::unexpected_eof);

@@ -7,6 +7,8 @@
 #include <algorithm>
 #include <array>
 #include <bit>
+#include <boost/container/string.hpp>
+#include <boost/container/vector.hpp>
 #include <boost/core/lightweight_test.hpp>
 #include <boost/system/error_code.hpp>
 #include <boost/system/result.hpp>
@@ -14,6 +16,7 @@
 #include <boost/throw_exception.hpp>
 #include <boost/variant2/variant.hpp>
 #include <charconv>
+#include <cmath>
 #include <concepts>
 #include <cstddef>
 #include <cstdint>
@@ -28,6 +31,7 @@
 #include <string_view>
 #include <type_traits>
 #include <utility>
+#include <vector>
 #include <webcpp/cbor/config.hpp>
 #include <webcpp/config.hpp>
 
@@ -41,6 +45,7 @@
 #define max(a, b) WEBCPP_CBOR_UNGUARDED_MAX
 // When the core public headers are included.
 #include <webcpp/cbor.hpp>
+#include <webcpp/cbor/dom.hpp>
 #undef min
 #undef max
 
@@ -48,5 +53,6 @@ int main() {
     // Then valid default limits and parsing remain available without macro substitution.
     const std::array<std::uint8_t, 1> input{0};
     BOOST_TEST(webcpp::cbor::views::read(input).has_value());
+    BOOST_TEST(webcpp::cbor::try_parse(input).has_value());
     return boost::report_errors();
 }

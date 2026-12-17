@@ -323,23 +323,23 @@ class basic_parser {
         const event_location location{.offset = value.type_offset, .item_offset = value.start};
         complete_value();
         switch (value.type) {
-            case kind::unsigned_integer:
+            case wire_kind::unsigned_integer:
                 return std::optional<event_type>(std::in_place, event_kind::unsigned_integer,
                                                  location, value.argument);
-            case kind::negative_integer:
+            case wire_kind::negative_integer:
                 return std::optional<event_type>(std::in_place, event_kind::negative_integer,
                                                  location, value.argument);
-            case kind::floating_point:
+            case wire_kind::floating_point:
                 return std::optional<event_type>(std::in_place, event_kind::floating_point,
                                                  location, value.floating());
-            case kind::boolean:
+            case wire_kind::boolean:
                 return std::optional<event_type>(std::in_place, event_kind::boolean, location,
                                                  value.argument == 21);
-            case kind::null:
+            case wire_kind::null:
                 return std::optional<event_type>(std::in_place, event_kind::null, location);
-            case kind::undefined:
+            case wire_kind::undefined:
                 return std::optional<event_type>(std::in_place, event_kind::undefined, location);
-            case kind::simple:
+            case wire_kind::simple:
                 return std::optional<event_type>(std::in_place, event_kind::simple, location,
                                                  static_cast<std::uint8_t>(value.argument));
             default:

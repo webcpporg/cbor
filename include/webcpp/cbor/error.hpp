@@ -65,6 +65,12 @@ enum class errc : int {
     invalid_options = 21,
     /** A destination or policy cannot represent the value. */
     unsupported_representation = 22,
+    /** No member has the requested map key. */
+    key_not_found = 23,
+    /** The requested array position does not exist. */
+    index_out_of_range = 24,
+    /** The destination cannot preserve a numeric value exactly. */
+    inexact_conversion = 25,
 };
 
 namespace detail {
@@ -94,6 +100,9 @@ inline const char* error_name(int value) noexcept {
         case errc::invalid_state: return "invalid_state";
         case errc::invalid_options: return "invalid_options";
         case errc::unsupported_representation: return "unsupported_representation";
+        case errc::key_not_found: return "key_not_found";
+        case errc::index_out_of_range: return "index_out_of_range";
+        case errc::inexact_conversion: return "inexact_conversion";
     }
     return "unknown_error";
 }

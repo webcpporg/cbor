@@ -1,0 +1,130 @@
+// Copyright (c) 2026 WebCpp.org
+//
+// Distributed under the Boost Software License, Version 1.0. (See
+// accompanying file LICENSE_1_0.txt or copy at
+// https://www.boost.org/LICENSE_1_0.txt)
+
+[#cbor-browser]
+== Chrome and Firefox with Emscripten
+
+If a web application already has bytes in WebAssembly memory, it can parse and
+edit them there. A JavaScript application might instead keep a `Uint8Array` on
+the JavaScript side. The browser tests measure both choices with the same CBOR
+documents. An application that moves the data between runtimes also pays for
+transfers and any conversion to JavaScript objects.
+
+[#cbor-browser-tests]
+=== What runs inside each browser?
+
+The Emscripten test root declares a separate `browser` lane. Playwright loads
+the compiled module into a real page in each browser. Node starts the browsers
+and supplies the local files. Each browser executes the tests and the timers.
+
+* Both the Wasm exception build and the exception-free build run the same
+  acceptance program as the native suite. Its 338 fixtures include valid and
+  invalid inputs, checks of proper prefixes and split input. A failing check
+  in the module fails the browser test.
+* The page calls `try_parse` and `try_serialize` through a small {cpp} bridge.
+  It checks the complete wire bytes of a synthetic Jade request, a
+  https://www.w3.org/TR/webauthn-3/#sctn-encoded-credPubKey-examples[WebAuthn credential public key],
+  nested tags, distinct integer and text keys, the lowest CBOR negative integer
+  and a binary16 NaN with its original payload.
+* The page checks the error codes for a truncated array, an unexpected break,
+  invalid UTF-8, trailing data and a duplicate key.
+* It runs the three shared inputs through WebCPP and the browser modules of
+  https://www.npmjs.com/package/cborg[cborg] and
+  https://www.npmjs.com/package/cbor-x[cbor-x]. For cbor-x the driver disables
+  records and typed-array tags, requests variable-width map lengths and copies
+  byte strings. It checks that native acceleration is disabled.
+
+[#cbor-browser-method]
+=== What does one operation include?
+
+The inputs match three of the <<cbor-benchmark-inputs,native cases>>.
+The 70-byte `jade` request contains nested maps and a binary script. The
+2,795-byte `integers` input contains 1,024 unsigned integers. The 65,541-byte
+`binary` input holds 64 KiB of bytes cycling from 0 to 255.
+
+An operation parses one complete input into an owned document and immediately
+serializes it. One call into WebAssembly includes both operations and the
+destruction of the {cpp} temporaries. The input is already in linear memory.
+Only the output length crosses back during timing. JavaScript codecs receive
+a `Uint8Array` and return the encoded length to the same loop. Codec buffer
+reuse and garbage collection during the loop affect the measurements.
+Loading, fixture construction, the initial copy into WebAssembly memory and
+output comparison are outside the timer.
+
+Before and after measurement the page compares the complete outputs with the
+expected bytes. For each codec and input it doubles the warm-up batch until
+one batch takes at least 40 ms. It then times nine batches with
+`performance.now()`, rotating codec order and checking the sum of the encoded
+lengths. The table gives the median batch time divided by its operation count.
+Performance differences do not decide whether a test passes.
+
+These measurements used Emscripten 6.0.11, {cpp}20, `-O3`, `-fno-exceptions`
+and 32-bit linear memory on 2026-12-17. The host was an Apple M5 Max running
+macOS 27.0. Chrome for Testing ran directly on macOS arm64. Firefox ran in the
+pinned Playwright Linux arm64 container on the same host. Compare codecs within
+a browser. The different operating environments confound comparisons between
+browsers.
+
+include::browser-results.adoc[]
+
+The memory test keeps 64 independently decoded documents alive and divides
+the increase in live bytes by 64. For WebAssembly it reads the Emscripten
+allocator's `mallinfo().uordblks` before and after building the vector, including
+the vector's storage. For JavaScript it takes the median of five differences in
+Chrome DevTools Protocol `Runtime.getHeapUsage` (used heap plus backing storage).
+It requests garbage collection before each reading and checks that byte strings
+have independent backing storage. Firefox does not supply that Chrome metric.
+
+These estimates exclude the pre-existing input and do not measure transient
+serialization allocations, reserved linear memory or whole-browser peak memory.
+The two accounting methods have different overheads. In particular, treat
+small differences between estimates as noise.
+
+In this run the JavaScript codecs used less time for the Jade request and the
+integer array. The array also retained substantially less memory in JavaScript
+on Chrome. WebCPP was faster for the large byte string, where the retained
+storage was close to the payload size for all three codecs on Chrome.
+
+[#cbor-browser-reproduce]
+=== Reproduce the comparison
+
+Run from a configured WebCPP superproject with Emscripten, Node, npm and
+Playwright-compatible browsers. Set `CHROME` to the Chrome executable and
+`FIREFOX` to the Firefox executable for Playwright 1.59.0. The CI actions
+provide both paths. With neither path set, the driver uses the installed
+Chrome channel and Playwright's Firefox build. On macOS, leaving `FIREFOX`
+unset selects the offline Linux container instead. For that case first pull
+the image used in the recorded run.
+
+[source,bash]
+----
+docker pull mcr.microsoft.com/playwright:v1.59.0-noble@sha256:11707c5282fec52f0705aad3a23f46b3409b3de4aed378b3dbe118d8b8c87b67
+----
+
+Use an empty build directory and run one drive at a time. B2 installs the
+locked Node packages as a dependency of the lane. Once the packages, compiler,
+system libraries and browsers are cached, the lane can run offline with
+`npm_config_offline=true`. A missing browser fails the drive. The ordinary
+Emscripten targets can still run separately from the browser lane.
+
+[source,bash]
+----
+unset CPATH C_INCLUDE_PATH CPLUS_INCLUDE_PATH
+build=$(mktemp -d)
+b2 --user-config=.local/user-config.jam --build-dir="$build" -j1 \
+    toolset=emscripten libs/cbor/test/browser//browser
+node libs/cbor/test/browser/report.mjs "$build"
+----
+
+Each drive writes a `.js.report.json` beside the program. The reports include
+browser and package versions, the WebAssembly SHA-256 digest, fixture counts
+and, for the exception-free builds, individual timing and memory samples.
+To regenerate the tables from the four checked-in reports, run
+
+[source,bash]
+----
+node libs/cbor/test/browser/report.mjs libs/cbor/research/browser
+----

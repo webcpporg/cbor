@@ -46,6 +46,8 @@ must reject the whole message.
 [cols="1,2,2",options="header"]
 |===
 | Layer | Purpose | Storage and validation
+| Editable value | Change an owned document and serialize it again.
+| Allocator-aware tree, complete validation of syntax and unique keys.
 | Borrowed views | Inspect selected fields and encoded containers.
 | Borrow immutable bytes; validate as traversal demands.
 | Checked indexes | Apply standard forward-range algorithms.
@@ -61,7 +63,8 @@ must reject the whole message.
 |===
 
 The core convenience header is `webcpp/cbor.hpp`.
-Optional codecs and DOM integrations have separate headers and B2 targets.
+The editable tree uses the same target with `webcpp/cbor/dom.hpp`.
+Optional codecs and external DOM integrations have separate headers and B2 targets.
 View operations live under `webcpp::cbor::views`; format and handler adapters
 live under `webcpp::cbor::adapters`.
 
@@ -171,7 +174,7 @@ Output allocation and DOM allocation are independent. A context never silently
 uses the output allocator for DOM construction.
 
 [#cbor-dom]
-== Select a DOM mapping
+== Select an external DOM mapping
 
 [cols="1,2,2",options="header"]
 |===
@@ -186,7 +189,7 @@ uses the output allocator for DOM construction.
 | Undefined, simple values, other tags | Rejected | Rejected
 |===
 
-Boost.JSON uses the context's storage pointer for DOM storage.
+Boost.JSON uses the context's https://www.boost.org/latest/libs/json/doc/html/ref/storage_ptr.html[storage pointer] for DOM storage.
 Document supports owned storage with a capacity limit, or caller-provided
 external backing that must outlive the result. Its context also supplies
 nonoverlapping string, number and map-order scratch. Insufficient scratch fails
@@ -269,13 +272,13 @@ transport split of all fixtures, including rejected inputs. Byte-at-a-time and
 two multipart patterns also preserve semantic events and full diagnostics.
 Tests cover every binary16 payload, deterministic arenas, exact numbers,
 allocations and deterministic mutations. Four bounded fuzz entries cover readers,
-semantic/embedded validation, encoder state transitions and JSON/document bridges.
+semantic/embedded validation, encoder state transitions and both editable and external DOMs.
 
 Measured reference lanes include Clang 21 and GCC 15 natively, Emscripten 6.0.11
 under Node, and WASI 2/3 under Wasmtime, with exceptions on/off. Native ASan/UBSan
 and 50,000 LibFuzzer runs per surface supplement these functional checks.
-These measurements describe the accepted reference, before repository integration;
-they do not claim MSVC or browser UI execution. The collection's current published
+These measurements describe the original accepted reference. See the
+<<cbor-browser,browser results>> for the current editable API. The collection's current published
 matrix is https://webcpporg.github.io/report/.
 
 [source,bash]

@@ -427,7 +427,7 @@ using entry_iterator = basic_entry_iterator<default_traits>;
 */
 template <class Traits>
 inline basic_result<basic_array_view<Traits>, Traits> basic_item_view<Traits>::as_array() const {
-    if (type() != kind::array) {
+    if (type() != wire_kind::array) {
         return conversion_error(errc::type_mismatch);
     }
     return basic_array_view<Traits>(state_);
@@ -439,7 +439,7 @@ inline basic_result<basic_array_view<Traits>, Traits> basic_item_view<Traits>::a
 */
 template <class Traits>
 inline basic_result<basic_map_view<Traits>, Traits> basic_item_view<Traits>::as_map() const {
-    if (type() != kind::map) {
+    if (type() != wire_kind::map) {
         return conversion_error(errc::type_mismatch);
     }
     return basic_map_view<Traits>(state_);

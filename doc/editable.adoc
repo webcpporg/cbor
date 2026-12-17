@@ -1,0 +1,179 @@
+// Copyright (c) 2026 WebCpp.org
+//
+// Distributed under the Boost Software License, Version 1.0. (See
+// accompanying file LICENSE_1_0.txt or copy at
+// https://www.boost.org/LICENSE_1_0.txt)
+
+
+[#cbor-owned]
+== Edit a complete CBOR document
+
+Include `<webcpp/cbor/dom.hpp>` and use the `/webcpp/cbor//cbor` target.
+The examples use `cb` for `webcpp::cbor`. `cb::try_parse` consumes one complete
+item and returns an owning `cb::value` or an owned diagnostic. Once it succeeds
+the input can be reused immediately. Addresses obtained from the tree borrow
+its storage. Replacing a node or growing a container can invalidate them.
+
+[#cbor-build]
+=== Build a telemetry frame
+
+A sensor needs a timestamp, a three-octet device ID and a list of readings.
+The application chooses three numeric labels. Inside field 1 it uses the
+https://www.rfc-editor.org/rfc/rfc8949.html#section-3.4.2[standard tag 1]
+to mark seconds since the Unix epoch. The label belongs to the map. The tag
+belongs to the value. The byte string keeps the leading zero and the array
+keeps each reading as an individual integer.
+
+[source,cpp]
+----
+include::{examples}/build_message.cpp[tag=program,indent=0]
+----
+
+[listing]
+----
+include::{examples}/build_message.expected[]
+----
+
+Run the example from the superproject root with
+`b2 libs/cbor/example//build_message.output`. Change the third label to 2
+to observe a duplicate key error before any bytes are produced.
+
+[#cbor-credential]
+=== Read a passkey credential
+
+The https://www.w3.org/TR/webauthn-3/#sctn-encoded-credPubKey-examples[WebAuthn EC2 example]
+contains a COSE key. Label `3` selects the algorithm. Label `-2` selects
+the x coordinate. Looking up the string `"-2"` would select a different entry.
+This example inspects two fields. A relying party must also validate the key
+type, curve, both coordinates, permitted algorithms and the rest of the ceremony.
+
+[source,cpp]
+----
+include::{examples}/credential.cpp[tag=program,indent=0]
+----
+
+[listing]
+----
+include::{examples}/credential.expected[]
+----
+
+Use `v.try_at(0)` for an array index. For a numeric map key first select
+the map, then call `map.try_at(0)`. A value's text lookup `v.try_at("id")`
+is a convenience for a text-keyed member. Failed lookups never insert.
+A mismatched container reports `type_mismatch`, a missing member
+`key_not_found` and an invalid index `index_out_of_range`.
+
+[#cbor-jade]
+=== Modify a Jade request without changing the original
+
+This synthetic https://github.com/Blockstream/Jade/blob/master/docs/index.rst#get_blinding_key-request[Jade request]
+contains an example `params.script` with zero octets and a final `FF`.
+The application keeps the original for comparison, edits one byte in a copy
+and serializes both locally. No wallet is required. The field is a byte string
+throughout, including after the edit.
+
+[source,cpp]
+----
+include::{examples}/edit.cpp[tag=program,indent=0]
+----
+
+[listing]
+----
+include::{examples}/edit.expected[]
+----
+
+`try_serialize` returns an owning vector of octets. General encoding preserves
+map insertion order, tags and floating-point payloads. It uses definite lengths
+and minimal integer arguments. Chunk boundaries and non-minimal headers are
+lost. Keep the original bytes whenever a signature or a digest covers them.
+For deterministic output select `encoding_profile::rfc8949_core_deterministic`
+or `encoding_profile::rfc8949_length_first` in `encode_options` according to
+the protocol. Sorting uses temporary storage and leaves the tree unchanged.
+
+[#cbor-stream-owner]
+=== Reassemble a fragmented measurement
+
+An item may cross any buffer boundary, even inside an integer. Feed each
+buffer to `stream_parser::write` and call `finish` at the end of the frame.
+The following sample converts the array to an application vector, appends a
+reading and builds a new message without a JSON intermediate.
+
+[source,cpp]
+----
+include::{examples}/stream.cpp[tag=program,indent=0]
+----
+
+[listing]
+----
+include::{examples}/stream.expected[]
+----
+
+`write` rejects trailing data. `write_some` stops after one root and returns
+the number of consumed octets. For a sequence, retain the unread suffix, call
+`try_release` when `done()` becomes true and `reset` before the next item.
+A truncated final frame fails at `finish`. After an error, `reset` clears
+the first failure. A partial tree is never available through `try_release`.
+
+[#cbor-owner-contract]
+=== Choose an access operation
+
+[cols="2,4",options="header"]
+|===
+| Operation | Contract
+| `v.is_map()`, `v.if_map()`
+| Test a kind or obtain a pointer. A failed pointer test returns `nullptr`.
+| `v.try_as_map()`, `v.as_map()`
+| Obtain a checked reference. The first returns a result. The second throws
+on a mismatch and is available only when exceptions are enabled.
+| `v.get_map()`
+| Borrow the map after establishing its kind. Calling this on another type
+violates the precondition.
+| `v.emplace_map()`, `map.try_emplace(k, v)`
+| Replace the active payload, then insert a typed entry. Duplicate keys
+fail. Use `insert_or_assign` for intentional replacement.
+| `v.try_as_integer()`, `v.try_to_number<T>()`
+| Read the exact integer representation or request a mathematical conversion
+that fits without losing precision.
+| `cb::visit(f, v)`
+| Dispatch by the active payload. A tag exposes its number and child separately.
+|===
+
+`cb::integer` stores an unsigned argument `n` and a negative flag. The
+negative case means `-1 - n`, covering -2^64. Converting that value to
+`std::int64_t` fails. Converting 9,007,199,254,740,993 to `double` fails too.
+An integral floating-point value can convert exactly to an integer, while
+`try_as_integer` still requires an integer payload. Inspect `float_bits` to
+preserve a NaN payload, signed zero and the original 16, 32 or 64 bit width.
+
+A map owns unique, immutable keys and mutable mapped values. Iteration follows
+insertion order. `find` and `try_at` scan linearly. Duplicate detection can
+therefore take quadratic time when building a wide map. Map equality ignores
+entry order. Distinct key types survive a round trip. In particular integer
+`1`, UTF-8 `"1"` and the byte string `h'31'` can coexist. Integer `0` and
+floating-point `0.0` are distinct, while floating-point zero signs compare equal.
+
+Use `text_string::try_make` and `try_append` to validate UTF-8 before mutation.
+Use `byte_string` for arbitrary octets. In application conversion a contiguous
+range of `std::byte` represents a byte string. A `std::vector<std::uint8_t>`
+represents an array of numbers. Use a `value_traits<T>` specialization with
+`from(source, alloc)` and `to(value)` to define an application mapping.
+
+[#cbor-owner-limits]
+=== Bound work and own storage
+
+Set `read_options` limits on input bytes, string bytes, items, depth and
+leading tags before parsing untrusted documents. The owning parser additionally
+caps open arrays, maps and tags together at 128. `encode_options` limits output
+bytes, strings and depth. For fixed-storage workloads use the event API.
+
+`basic_value<A>` and `basic_stream_parser<A>` rebind the allocator for nested
+storage. The default uses `std::allocator<std::byte>`. External resources
+must outlive their values. A move across different allocation domains can
+copy children. The output allocator is selected separately. A result reports
+data errors. Allocation failures follow the allocator's contract and may throw
+even in a `try_` operation when exceptions are enabled.
+
+A parse error can report a physical offset and path. A failed conversion
+on an edited node has no reliable original offset. Inspect the diagnostic's
+optional fields before use. Configure `WEBCPP_CBOR_NO_EXCEPTIONS` to use the
+checked result and pointer interfaces without throwing conveniences.

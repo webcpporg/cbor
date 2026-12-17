@@ -212,7 +212,7 @@ public:
     /** Returns the untagged structural kind.
      @return The recognized kind without validating descendants.
     */
-    [[nodiscard]] kind type() const noexcept { return state_.value.type; }
+    [[nodiscard]] wire_kind type() const noexcept { return state_.value.type; }
 
     /** Returns the tagged item's physical starting offset.
      @return A zero-based offset in the original input.
@@ -230,10 +230,10 @@ public:
      @return The exact sign/argument pair or type_mismatch.
     */
     [[nodiscard]] basic_result<integer, Traits> as_integer() const {
-        if (type() != kind::unsigned_integer && type() != kind::negative_integer) {
+        if (type() != wire_kind::unsigned_integer && type() != wire_kind::negative_integer) {
             return conversion_error(errc::type_mismatch);
         }
-        return integer{type() == kind::negative_integer, state_.value.argument};
+        return integer{type() == wire_kind::negative_integer, state_.value.argument};
     }
 
     /** Converts an integer exactly to a signed sixty-four-bit value.
@@ -271,7 +271,7 @@ public:
      @return The original width and payload, or type_mismatch.
     */
     [[nodiscard]] basic_result<float_bits, Traits> as_float_bits() const {
-        if (type() != kind::floating_point) {
+        if (type() != wire_kind::floating_point) {
             return conversion_error(errc::type_mismatch);
         }
         return state_.value.floating();
@@ -292,7 +292,7 @@ public:
      @return The boolean or type_mismatch.
     */
     [[nodiscard]] basic_result<bool, Traits> as_bool() const {
-        if (type() != kind::boolean) {
+        if (type() != wire_kind::boolean) {
             return conversion_error(errc::type_mismatch);
         }
         return state_.value.argument == 21;
@@ -302,7 +302,7 @@ public:
      @return Its code, or type_mismatch for booleans, null, undefined and other kinds.
     */
     [[nodiscard]] basic_result<std::uint8_t, Traits> as_simple() const {
-        if (type() != kind::simple) {
+        if (type() != wire_kind::simple) {
             return conversion_error(errc::type_mismatch);
         }
         return static_cast<std::uint8_t>(state_.value.argument);

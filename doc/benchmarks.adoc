@@ -1,0 +1,131 @@
+// Copyright (c) 2026 WebCpp.org
+//
+// Distributed under the Boost Software License, Version 1.0. (See
+// accompanying file LICENSE_1_0.txt or copy at
+// https://www.boost.org/LICENSE_1_0.txt)
+
+[#cbor-benchmarks]
+== Native performance and memory
+
+A wallet application may want to inspect one message or edit many records.
+Use the <<cbor-benchmark-timing,document results>> when the application needs
+independent values after the input buffer is gone. If it only needs to reject a
+malformed input or count events, start with the <<cbor-benchmark-wire,wire results>>.
+These operations deliver different results and should be compared separately.
+
+[#cbor-benchmark-inputs]
+=== Which documents are compared?
+
+The runner builds each input once from explicit octets, outside the measured code.
+Each library decodes a complete document and must reproduce the original bytes on
+serialization before that case runs. These five inputs use definite lengths, minimal
+integer encodings and distinct text keys. The check does not imply that arbitrary
+CBOR documents reproduce their original encoding.
+
+[cols="1,>1,4",options="header"]
+|===
+| Input | Bytes | Content
+| jade | 70 | A synthetic `get_blinding_key` request in the
+https://github.com/Blockstream/Jade/blob/master/docs/index.rst#get_blinding_key-request[Jade RPC format].
+Its nested script contains 22 raw bytes. No hardware is involved.
+| integers | 2,795 | An array of the integers 0 through 1,023, exercising three argument widths.
+| records | 3,050 | 128 maps with a numeric identifier, a UTF-8 name and a boolean.
+| nested | 25 | 24 single-element arrays around the integer zero.
+| binary | 65,541 | A 65,536-byte string containing the octets 0 through 255 repeated 256 times.
+|===
+
+The WebCPP value path uses `try_parse` and `try_serialize` with default settings.
+The comparison uses insertion-order containers from
+https://github.com/danielaparker/jsoncons/tree/1773acfe7c5f1ae26a500d8a026ec894fa69d754[jsoncons]
+(`ojson`, `decode_cbor`, `encode_cbor`) and
+https://github.com/nlohmann/json/tree/46e8cf9927399d9c6d3c17b2cc8eccf490fe29c4[nlohmann/json]
+(`ordered_json`, `from_cbor`, `to_cbor`).
+The WebCPP to Boost.JSON rows use WebCPP's CBOR codec with the
+https://www.boost.org/doc/libs/1_92_0/libs/json/doc/html/ref/value.html[Boost.JSON value]
+as the destination. That path has no byte-string alternative, so the runner excludes
+the two binary cases from this comparison. It makes no implicit text conversions.
+The different implementations have different validation and error policies.
+Measurements on this common subset do not establish acceptance of other CBOR types.
+
+[#cbor-benchmark-method]
+=== How to read the results
+
+* The release build uses exceptions and the compiler driver's default linker,
+  without link-time optimization. Each operation runs 16 warmups. The runner
+  doubles the batch size until one batch takes at least 4 ms, then reports the
+  median of 11 fresh batch averages measured with a steady clock. Throughput is
+  the encoded input size divided by that median. This is a single-threaded,
+  warm-cache measurement on one machine. The large byte string fits in cache.
+  Its throughput does not predict disk, network or end-to-end RPC performance.
+* Parse includes construction and destruction of a fresh tree. Encode starts
+  from an already parsed document and includes allocation and destruction of
+  a fresh byte vector. An observer in a separate translation unit receives the
+  result address. File access, fixture construction and comparison of output
+  bytes take place outside the timed loops.
+* In a separate executable, global {cpp} allocation operators count one warmed
+  operation. Each peak is the maximum sum of live requested bytes, including
+  output and temporary allocations during that operation. The input, an existing
+  source tree during encoding, stack space, allocator bookkeeping and direct C
+  allocation calls are excluded. A peak of zero only describes the observed
+  allocation path. These byte counts cannot be compared with process RSS or
+  the size of a WebAssembly linear memory.
+* The allocation run checks a known pair of overlapping allocations, one with
+  explicit alignment, and requires all measured bytes to be released after
+  each operation. The runner fails if the two builds disagree on object sizes
+  or cases. A lookup reads `records[127]` and its `valid` field.
+* The wire rows use WebCPP's full validator, an event-counting SAX callback
+  with one complete buffer or slices of up to 64 bytes, and the pull cursor
+  counting events. The whole-buffer event counts must agree. A byte string can
+  be skipped without copying its payload, so validation time for `binary`
+  does not measure a memory copy.
+
+include::benchmark-results.adoc[]
+
+[#cbor-benchmark-observations]
+=== Which costs matter for these messages?
+
+In this run, decoding the small Jade request allocated fewer times and reached
+a lower live-byte peak in WebCPP than in either comparison library. Both
+comparison libraries finished sooner. The difference in decoding time was
+larger on the array of records. This workload builds 128 maps and checks
+each key for duplicates. The measurement includes that work and cannot
+isolate the cost of a particular check.
+
+The large binary field shows a different tradeoff. WebCPP requested one
+payload-sized allocation for the owning parse. If the application only needs
+to forward the field while its input stays valid, the contiguous view
+avoids that allocation. The two operations have different lifetime guarantees.
+
+[#cbor-benchmark-reproduce]
+=== Repeat the native comparison
+
+The standalone comparison requires Python 3.9 or newer, a native {cpp}20 compiler,
+Boost headers, and the superproject with `config`, `secure`, `codecs` and `cbor`.
+The comparison libraries are external checkouts. The library, its normal tests
+and its installed headers do not require either one. From the superproject root,
+use a scratch directory and supply the path that contains `boost/version.hpp`.
+
+[source,bash]
+----
+scratch=$(mktemp -d)
+git clone --filter=blob:none --no-checkout https://github.com/danielaparker/jsoncons.git "$scratch/jsoncons"
+git -C "$scratch/jsoncons" checkout --detach 1773acfe7c5f1ae26a500d8a026ec894fa69d754
+git clone --filter=blob:none --no-checkout https://github.com/nlohmann/json.git "$scratch/json"
+git -C "$scratch/json" checkout --detach 46e8cf9927399d9c6d3c17b2cc8eccf490fe29c4
+python3 libs/cbor/tools/benchmark/run.py --cxx clang++ \
+    --boost /opt/homebrew/opt/boost/include \
+    --jsoncons "$scratch/jsoncons" --nlohmann "$scratch/json" \
+    --save "$scratch/samples.json" --adoc "$scratch/results.adoc"
+----
+
+The runner checks both comparison revisions and verifies that their headers
+are clean. It records raw batch means in nanoseconds, iteration counts,
+allocation counts, peaks and source fingerprints. To regenerate the published
+tables from the checked-in samples without invoking a compiler, run the following
+command at the superproject root.
+
+[source,bash]
+----
+python3 libs/cbor/tools/benchmark/run.py \
+    --replay libs/cbor/tools/benchmark/samples.json
+----

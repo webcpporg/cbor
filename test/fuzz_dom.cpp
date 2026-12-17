@@ -11,6 +11,7 @@
 #include <webcpp/cbor/adapters/diagnostics.hpp>
 #include <webcpp/cbor/adapters/document.hpp>
 #include <webcpp/cbor/config.hpp>
+#include <webcpp/cbor/dom.hpp>
 
 namespace {
 namespace cbor = webcpp::cbor;
@@ -73,11 +74,35 @@ void check_document(cbor::format const& base, cbor::bytes_view input) {
     check_dom<doc::basic_document<Traits>>(cbor::adapters::with_context(base, context), input);
 }
 
+/** General encoding must preserve all kinds, including tags and non-text keys. */
+void check_owner(cbor::bytes_view input) {
+    auto tree = cbor::try_parse(input);
+    if (!tree) {
+        if (tree.error().offset.value_or(0) > input.size()) {
+            std::abort();
+        }
+        return;
+    }
+    auto encoded = cbor::try_serialize(*tree);
+    if (!encoded) {
+        std::abort();
+    }
+    auto restored = cbor::try_parse(*encoded);
+    if (!restored || *restored != *tree) {
+        std::abort();
+    }
+    auto stable = cbor::try_serialize(*restored);
+    if (!stable || *stable != *encoded) {
+        std::abort();
+    }
+}
+
 /** Bounds input and storage while reaching JSON, document and their encoding bridges. */
 void check_bridges(cbor::bytes_view input) {
     if (input.size() > 1024) {
         return;
     }
+    check_owner(input);
     std::array<std::uint8_t, 4096> keys{};
     std::array<std::size_t, 512> order{};
     cbor::format base;

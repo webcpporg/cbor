@@ -1,0 +1,187 @@
+{
+  "engine": "firefox",
+  "mode": "measure",
+  "browser": "148.0.2",
+  "host": "linux-arm64",
+  "recorded": "2026-12-17T12:09:15.365Z",
+  "packages": {
+    "cborg": "7.0.1",
+    "cbor-x": "1.6.9",
+    "playwright": "1.59.0"
+  },
+  "wasmSha256": "23c761a96699dd5835574d337f82643268a59af62ef27a4cf7ea75cb64851b51",
+  "agent": "Mozilla/5.0 (X11; Linux x86_64; rv:148.0) Gecko/20100101 Firefox/148.0",
+  "acceptanceStatus": 0,
+  "acceptanceFixtures": 338,
+  "examples": [
+    "webauthn",
+    "jade",
+    "nestedTags",
+    "typedKeys",
+    "fullNegative",
+    "rawFloat"
+  ],
+  "diagnostics": [
+    "truncated",
+    "unexpectedBreak",
+    "invalidUtf8",
+    "trailingData",
+    "duplicateKey"
+  ],
+  "rows": {
+    "jade": {
+      "bytes": 70,
+      "timings": {
+        "webcpp": {
+          "iterations": 4096,
+          "milliseconds": [
+            62,
+            60,
+            61,
+            62,
+            61,
+            60,
+            61,
+            62,
+            60
+          ],
+          "microseconds": 14.892578125
+        },
+        "cborg": {
+          "iterations": 65536,
+          "milliseconds": [
+            72,
+            63,
+            64,
+            65,
+            64,
+            64,
+            64,
+            67,
+            64
+          ],
+          "microseconds": 0.9765625
+        },
+        "cbor-x": {
+          "iterations": 65536,
+          "milliseconds": [
+            58,
+            59,
+            60,
+            59,
+            58,
+            58,
+            62,
+            57,
+            60
+          ],
+          "microseconds": 0.9002685546875
+        }
+      },
+      "wasmRetainedBytes": 360.25
+    },
+    "integers": {
+      "bytes": 2795,
+      "timings": {
+        "webcpp": {
+          "iterations": 128,
+          "milliseconds": [
+            66,
+            66,
+            66,
+            66,
+            65,
+            66,
+            66,
+            67,
+            66
+          ],
+          "microseconds": 515.625
+        },
+        "cborg": {
+          "iterations": 1024,
+          "milliseconds": [
+            46,
+            45,
+            45,
+            45,
+            45,
+            45,
+            45,
+            44,
+            45
+          ],
+          "microseconds": 43.9453125
+        },
+        "cbor-x": {
+          "iterations": 4096,
+          "milliseconds": [
+            57,
+            55,
+            56,
+            55,
+            55,
+            55,
+            55,
+            56,
+            55
+          ],
+          "microseconds": 13.427734375
+        }
+      },
+      "wasmRetainedBytes": 47528.125
+    },
+    "binary": {
+      "bytes": 65541,
+      "timings": {
+        "webcpp": {
+          "iterations": 8192,
+          "milliseconds": [
+            62,
+            64,
+            65,
+            61,
+            62,
+            60,
+            61,
+            61,
+            60
+          ],
+          "microseconds": 7.4462890625
+        },
+        "cborg": {
+          "iterations": 4096,
+          "milliseconds": [
+            51,
+            49,
+            52,
+            47,
+            49,
+            50,
+            46,
+            50,
+            50
+          ],
+          "microseconds": 12.20703125
+        },
+        "cbor-x": {
+          "iterations": 4096,
+          "milliseconds": [
+            44,
+            46,
+            47,
+            47,
+            46,
+            44,
+            48,
+            46,
+            44
+          ],
+          "microseconds": 11.23046875
+        }
+      },
+      "wasmRetainedBytes": 65576.125
+    }
+  },
+  "image": "mcr.microsoft.com/playwright:v1.59.0-noble@sha256:11707c5282fec52f0705aad3a23f46b3409b3de4aed378b3dbe118d8b8c87b67"
+}

@@ -11,3 +11,7 @@ webcpp.targets native emscripten wasip2 wasip3 ;
 webcpp.example inspect.cpp ;
 webcpp.example events.cpp ;
 webcpp.example codecs.cpp ;
+webcpp.example build_message.cpp ;
+webcpp.example credential.cpp ;
+webcpp.example edit.cpp ;
+webcpp.example stream.cpp ;
