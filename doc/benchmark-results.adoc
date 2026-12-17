@@ -11,35 +11,35 @@
 Measured on 2026-12-17 UTC with Apple M5 Max (arm64), macOS 27.0,
 Apple clang version 21.0.0 (clang-2100.3.34.2) and Boost 1.92.
 The compiler driver used `-std=c++20 -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Werror` for both compilation and linking.
-The WebCPP superproject revision was `fe6c56028143`.
-The CBOR include tree has SHA-256 `7a22d8485c52f43a908c5b1096eaabcb000859525eafc1a1f6359d1b77fceaea`.
+The WebCPP superproject revision was `6fd0a1bf3d72`.
+The CBOR include tree has SHA-256 `400b49bdc2c3b3934d29a10bde908614e1de53651f701f8c497f27080886b95e`.
 
 [cols="1,2,>1,>1,>1,>1",options="header"]
 |===
 | Input | Document | Parse µs | Encode µs | Parse MiB/s | Encode MiB/s
-| jade | WebCPP value | 1.157 | 0.588 | 57.7 | 113.5
-| jade | jsoncons | 0.481 | 0.241 | 138.8 | 277.2
-| jade | nlohmann/json | 0.328 | 0.056 | 203.6 | 1186.8
-| integers | WebCPP value | 40.548 | 13.479 | 65.7 | 197.7
-| integers | WebCPP to Boost.JSON | 50.114 | 44.067 | 53.2 | 60.5
-| integers | jsoncons | 21.473 | 5.634 | 124.1 | 473.1
-| integers | nlohmann/json | 2.574 | 1.310 | 1035.5 | 2034.5
-| records | WebCPP value | 72.880 | 24.550 | 39.9 | 118.5
-| records | WebCPP to Boost.JSON | 103.145 | 65.377 | 28.2 | 44.5
-| records | jsoncons | 18.729 | 7.128 | 155.3 | 408.0
-| records | nlohmann/json | 17.091 | 2.871 | 170.2 | 1013.0
-| nested | WebCPP value | 2.093 | 0.862 | 11.4 | 27.7
-| nested | WebCPP to Boost.JSON | 2.942 | 2.625 | 8.1 | 9.1
-| nested | jsoncons | 1.524 | 0.364 | 15.6 | 65.4
-| nested | nlohmann/json | 1.007 | 0.110 | 23.7 | 217.0
-| binary | WebCPP value | 0.880 | 1.031 | 71026.5 | 60649.0
-| binary | jsoncons | 0.723 | 0.756 | 86501.0 | 82663.1
-| binary | nlohmann/json | 3.642 | 0.900 | 17161.8 | 69413.7
+| jade | WebCPP value | 1.157 | 0.586 | 57.7 | 114.0
+| jade | jsoncons | 0.529 | 0.253 | 126.2 | 264.1
+| jade | nlohmann/json | 0.348 | 0.061 | 191.7 | 1097.2
+| integers | WebCPP value | 41.287 | 13.933 | 64.6 | 191.3
+| integers | WebCPP to Boost.JSON | 50.674 | 44.761 | 52.6 | 59.5
+| integers | jsoncons | 20.705 | 5.698 | 128.7 | 467.8
+| integers | nlohmann/json | 2.583 | 1.323 | 1031.9 | 2014.3
+| records | WebCPP value | 73.646 | 24.545 | 39.5 | 118.5
+| records | WebCPP to Boost.JSON | 104.003 | 65.800 | 28.0 | 44.2
+| records | jsoncons | 18.858 | 7.135 | 154.2 | 407.6
+| records | nlohmann/json | 17.253 | 2.635 | 168.6 | 1103.7
+| nested | WebCPP value | 2.123 | 0.876 | 11.2 | 27.2
+| nested | WebCPP to Boost.JSON | 3.018 | 2.685 | 7.9 | 8.9
+| nested | jsoncons | 1.601 | 0.361 | 14.9 | 66.0
+| nested | nlohmann/json | 0.993 | 0.115 | 24.0 | 207.2
+| binary | WebCPP value | 0.939 | 0.898 | 66541.4 | 69579.5
+| binary | jsoncons | 0.743 | 0.795 | 84158.2 | 78593.9
+| binary | nlohmann/json | 3.737 | 0.935 | 16724.1 | 66830.6
 |===
 
 In a separate WebCPP measurement using the same `records` input,
-building a document from 64-byte slices took 73.277 µs.
-Core deterministic serialization took 25.360 µs.
+building a document from 64-byte slices took 74.876 µs.
+Core deterministic serialization took 25.574 µs.
 The input already has ordered keys, so both encodings produced the same bytes.
 
 [#cbor-benchmark-memory]
@@ -70,12 +70,12 @@ Calls count allocations and peaks are in bytes.
 | binary | nlohmann/json | 7 | 131112 | 2 | 65861
 |===
 
-On `records`, parsing into WebCPP value took 3.89 times the
-jsoncons time and 4.26 times the nlohmann/json time. Peak requested
+On `records`, parsing into WebCPP value took 3.91 times the
+jsoncons time and 4.27 times the nlohmann/json time. Peak requested
 space for WebCPP was 0.98 times the jsoncons
 peak and 1.23 times the nlohmann/json peak.
 If all you need is the event count, the WebCPP SAX callback processed this
-input in 15.311 µs without retaining the 128 maps.
+input in 15.549 µs without retaining the 128 maps.
 
 The root object itself occupies 40 bytes for WebCPP,
 24 for Boost.JSON, 16 for jsoncons and
@@ -93,10 +93,10 @@ the sample. These short measurements include the opaque calls around lookup.
 [cols="2,>1,>1,>1",options="header"]
 |===
 | Document | Lookup ns | Calls | Peak B
-| WebCPP value | 2.96 | 0 | 0
-| WebCPP to Boost.JSON | 6.15 | 0 | 0
-| jsoncons | 5.42 | 0 | 0
-| nlohmann/json | 4.58 | 0 | 0
+| WebCPP value | 3.10 | 0 | 0
+| WebCPP to Boost.JSON | 5.84 | 0 | 0
+| jsoncons | 5.24 | 0 | 0
+| nlohmann/json | 4.61 | 0 | 0
 |===
 
 [#cbor-benchmark-wire]
@@ -105,16 +105,16 @@ the sample. These short measurements include the opaque calls around lookup.
 [cols="1,>1,>1,>1,>1,>1",options="header"]
 |===
 | Input | Bytes | Validate µs | Events µs | Events in 64-byte slices µs | Cursor µs
-| jade | 70 | 0.269 | 0.340 | 0.350 | 0.677
-| integers | 2795 | 10.056 | 11.711 | 11.938 | 23.713
-| records | 3050 | 11.000 | 15.311 | 15.432 | 40.340
-| nested | 25 | 0.497 | 0.527 | 0.530 | 0.988
-| binary | 65541 | 0.158 | 0.159 | 3.640 | 0.231
+| jade | 70 | 0.278 | 0.345 | 0.344 | 0.674
+| integers | 2795 | 10.367 | 11.992 | 12.198 | 24.099
+| records | 3050 | 11.116 | 15.549 | 15.742 | 40.990
+| nested | 25 | 0.506 | 0.541 | 0.540 | 1.001
+| binary | 65541 | 0.169 | 0.170 | 3.976 | 0.241
 |===
 
 The largest measured peak across these WebCPP wire operations was 0 requested
-heap bytes. On `records`, validation with UTF-8 checking disabled took 10.767 µs
-and validation with UTF-8 and RFC 8949 core deterministic checks took 11.816 µs.
+heap bytes. On `records`, validation with UTF-8 checking disabled took 10.953 µs
+and validation with UTF-8 and RFC 8949 core deterministic checks took 11.724 µs.
 
 [#cbor-benchmark-conversions]
 === Converting values and working with buffers
@@ -131,8 +131,8 @@ even though it is allocated outside the measurement.
 [cols="1,2,>1,>1,>1",options="header"]
 |===
 | Input | Operation | Time µs | Calls | Peak B
-| integers | Document to vector | 1.887 | 1 | 8192
-| integers | Vector to document | 10.737 | 1 | 40960
-| binary | Borrow contiguous payload | 0.041 | 0 | 0
-| binary | Write 64-byte slices | 7.960 | 0 | 0
+| integers | Document to vector | 1.889 | 1 | 8192
+| integers | Vector to document | 10.923 | 1 | 40960
+| binary | Borrow contiguous payload | 0.042 | 0 | 0
+| binary | Write 64-byte slices | 8.044 | 0 | 0
 |===

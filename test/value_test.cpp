@@ -94,9 +94,12 @@ void typed_keys() {
     BOOST_TEST(m.try_emplace(0, 0));
 #ifndef WEBCPP_CBOR_NO_EXCEPTIONS
     cb::value credentials = cb::map{{-2, cb::byte_string{0, 255}}, {3, -7}, {"id", "jade"}};
-    BOOST_TEST_EQ(credentials.as_map().at(-2).as_bytes().size(), 2U);
-    BOOST_TEST_EQ(credentials.as_map().at(3).to_number<int>(), -7);
-    BOOST_TEST(credentials.at("id").as_string().get() == "jade");
+    auto const& fields = credentials.as_map();
+    auto const& coordinate = fields.at(-2).as_bytes();
+    auto const& id = credentials.at("id").as_string();
+    BOOST_TEST_EQ(coordinate.size(), 2U);
+    BOOST_TEST_EQ(fields.at(3).to_number<int>(), -7);
+    BOOST_TEST(id.get() == "jade");
 #endif
 }
 
@@ -164,7 +167,8 @@ void payloads() {
     v.emplace_tag(24, cb::byte_string{0, 255});
     // When inspecting the tag then replacing it with an array.
     BOOST_TEST(v.is_structured() && v.is_tag());
-    BOOST_TEST(v.get_tag().value().is_bytes());
+    auto const& child = v.get_tag().value();
+    BOOST_TEST(child.is_bytes());
     auto& a = v.emplace_array();
     a.push_back(cb::undefined);
     // Then null, undefined, malformed text and simple values stay distinct.

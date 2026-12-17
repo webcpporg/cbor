@@ -192,7 +192,8 @@ void allocation_domains_for_input_and_output() {
     auto const& map = tree->get_array()[0].get_map();
     const auto from_array = cb::try_serialize(tree->get_array());
     const auto from_map = cb::try_serialize(map);
-    const auto from_tag = cb::try_serialize(map.begin()->value().get_tag());
+    auto const& tag = map.begin()->value().get_tag();
+    const auto from_tag = cb::try_serialize(tag);
     BOOST_TEST(from_array && *from_array == input);
     BOOST_TEST(from_map && *from_map == corpus::unhex("a26162d8644200ff616101"));
     BOOST_TEST(from_tag && *from_tag == corpus::unhex("d8644200ff"));
@@ -200,11 +201,14 @@ void allocation_domains_for_input_and_output() {
     BOOST_TEST(cb::serialize(tree->get_array()) == input);
 #endif
     for (auto const& pair : map) {
-        BOOST_TEST(pair.key().get_allocator().resource() == &first);
-        BOOST_TEST(pair.value().get_allocator().resource() == &first);
-        BOOST_TEST(pair.key().get_string().get_allocator().resource() == &first);
+        auto const& key = pair.key();
+        auto const& value = pair.value();
+        auto const& text = key.get_string();
+        BOOST_TEST(key.get_allocator().resource() == &first);
+        BOOST_TEST(value.get_allocator().resource() == &first);
+        BOOST_TEST(text.get_allocator().resource() == &first);
     }
-    auto const& binary = map.begin()->value().get_tag().value().get_bytes();
+    auto const& binary = tag.value().get_bytes();
     BOOST_TEST(binary.get_allocator().resource() == &first);
     auto output = cb::try_serialize(
         *tree, {.profile = cb::encoding_profile::rfc8949_core_deterministic}, bytes);

@@ -3,7 +3,7 @@
   "mode": "measure",
   "browser": "148.0.2",
   "host": "linux-arm64",
-  "recorded": "2026-12-17T12:09:15.365Z",
+  "recorded": "2026-12-17T12:33:33.195Z",
   "packages": {
     "cborg": "7.0.1",
     "cbor-x": "1.6.9",
@@ -35,47 +35,47 @@
         "webcpp": {
           "iterations": 4096,
           "milliseconds": [
-            62,
-            60,
-            61,
-            62,
-            61,
-            60,
-            61,
-            62,
-            60
+            47,
+            47,
+            47,
+            47,
+            47,
+            45,
+            45,
+            46,
+            46
           ],
-          "microseconds": 14.892578125
+          "microseconds": 11.474609375
         },
         "cborg": {
           "iterations": 65536,
           "milliseconds": [
-            72,
+            70,
+            67,
             63,
             64,
             65,
+            65,
+            63,
             64,
-            64,
-            64,
-            67,
-            64
+            63
           ],
           "microseconds": 0.9765625
         },
         "cbor-x": {
           "iterations": 65536,
           "milliseconds": [
-            58,
-            59,
+            61,
+            61,
             60,
-            59,
             58,
-            58,
-            62,
+            55,
             57,
-            60
+            56,
+            56,
+            59
           ],
-          "microseconds": 0.9002685546875
+          "microseconds": 0.885009765625
         }
       },
       "wasmRetainedBytes": 360.25
@@ -86,47 +86,47 @@
         "webcpp": {
           "iterations": 128,
           "milliseconds": [
-            66,
-            66,
-            66,
-            66,
-            65,
-            66,
-            66,
-            67,
-            66
+            62,
+            61,
+            61,
+            62,
+            62,
+            61,
+            62,
+            64,
+            62
           ],
-          "microseconds": 515.625
+          "microseconds": 484.375
         },
         "cborg": {
           "iterations": 1024,
           "milliseconds": [
             46,
+            46,
+            46,
             45,
             45,
+            46,
             45,
             45,
-            45,
-            45,
-            44,
-            45
+            46
           ],
-          "microseconds": 43.9453125
+          "microseconds": 44.921875
         },
         "cbor-x": {
           "iterations": 4096,
           "milliseconds": [
             57,
-            55,
             56,
             55,
-            55,
-            55,
-            55,
+            57,
+            54,
             56,
-            55
+            56,
+            55,
+            56
           ],
-          "microseconds": 13.427734375
+          "microseconds": 13.671875
         }
       },
       "wasmRetainedBytes": 47528.125
@@ -137,47 +137,47 @@
         "webcpp": {
           "iterations": 8192,
           "milliseconds": [
-            62,
-            64,
-            65,
-            61,
-            62,
-            60,
-            61,
-            61,
-            60
+            41,
+            41,
+            41,
+            40,
+            41,
+            41,
+            40,
+            41,
+            41
           ],
-          "microseconds": 7.4462890625
+          "microseconds": 5.0048828125
         },
         "cborg": {
           "iterations": 4096,
           "milliseconds": [
-            51,
-            49,
-            52,
+            54,
             47,
-            49,
-            50,
-            46,
-            50,
-            50
+            48,
+            43,
+            43,
+            51,
+            43,
+            47,
+            52
           ],
-          "microseconds": 12.20703125
+          "microseconds": 11.474609375
         },
         "cbor-x": {
           "iterations": 4096,
           "milliseconds": [
-            44,
-            46,
-            47,
-            47,
             46,
             44,
-            48,
+            44,
+            45,
             46,
+            42,
+            46,
+            42,
             44
           ],
-          "microseconds": 11.23046875
+          "microseconds": 10.7421875
         }
       },
       "wasmRetainedBytes": 65576.125

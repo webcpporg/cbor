@@ -98,8 +98,9 @@ node* verify(segment& owner, bool changed) {
     BOOST_TEST(elements.get_allocator().get_segment_manager() == owner.get_segment_manager());
     verify_owner(owner, elements.at(0));
     BOOST_TEST_EQ(elements.at(0).to_number<int>(), 7);
-    verify_text(owner, elements.at(1));
-    BOOST_TEST(elements.at(1).as_string().get() == "x");
+    auto const& label = elements.at(1);
+    verify_text(owner, label);
+    BOOST_TEST(label.as_string().get() == "x");
     auto const& tagged = fields.at(key);
     verify_owner(owner, tagged);
     BOOST_TEST_EQ(tagged.as_tag().number(), 100U);
@@ -110,9 +111,10 @@ node* verify(segment& owner, bool changed) {
         return nullptr;
     }
     verify_text(owner, nested.begin()->key());
-    verify_text(owner, nested.at("name"));
+    auto const& name = nested.at("name");
+    verify_text(owner, name);
     auto const expected = std::string(96, 'a') + std::string(changed ? 256 : 0, 'b');
-    BOOST_TEST(nested.at("name").as_string().get() == expected);
+    BOOST_TEST(name.as_string().get() == expected);
     if (changed) {
         BOOST_TEST_EQ(fields.at(4).to_number<int>(), 99);
         verify_owner(owner, fields.at(4));
@@ -127,7 +129,8 @@ void mutate(node& root) {
     blob.resize(512);
     std::fill(blob.begin() + 32, blob.end(), 0xff);
     auto& tagged = fields.begin()[1].value().as_tag();
-    auto& name = tagged.value().as_map().at("name").as_string();
+    auto& nested = tagged.value().as_map();
+    auto& name = nested.at("name").as_string();
     BOOST_TEST(name.try_append(std::string(256, 'b')));
     // Force the vector to move its entries, including the immutable composite key.
     fields.reserve(16);

@@ -135,7 +135,8 @@ public:
             return detail::failure<default_traits>(errc::invalid_state);
         }
         done_ = false;
-        return parser_.handler().consumer().release();
+        auto& builder = parser_.handler().consumer();
+        return builder.release();
     }
 
 #ifndef WEBCPP_CBOR_NO_EXCEPTIONS
@@ -149,7 +150,8 @@ public:
 
     /** Discards the previous state, retaining the options and allocation domain. */
     void reset() {
-        parser_.handler().consumer().reset();
+        auto& builder = parser_.handler().consumer();
+        builder.reset();
         parser_.reset();
         failure_.reset();
         offset_ = 0;
