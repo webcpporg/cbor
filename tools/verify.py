@@ -13,6 +13,8 @@ import shutil
 import subprocess
 import tempfile
 
+from boost_build import json_sources, supported_headers
+
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
@@ -35,16 +37,16 @@ def main() -> int:
             Path("/opt/homebrew/opt/boost/include"),
             Path("/usr/include"),
         ]
-        boost = next((p for p in candidates if (p / "boost/system/result.hpp").is_file()), None)
-    if boost is None:
-        parser.error("Boost headers are unavailable; pass --boost")
+        boost = next((p for p in candidates if supported_headers(p)), None)
+    if boost is None or not supported_headers(boost):
+        parser.error("Pass --boost with Boost 1.93 or newer headers")
     tests = sorted((source / "test").glob("*_test.cpp")) if "all" in args.tests else [
         source / "test" / f"{name}_test.cpp" for name in args.tests
     ]
     if not tests:
         parser.error("No tests selected")
     flags = [
-        "-std=c++20", "-Wall", "-Wextra", "-Wpedantic", "-Werror",
+        "-std=c++23", "-Wall", "-Wextra", "-Wpedantic", "-Werror",
         "-I" + str(source / "include"),
         "-I" + str(args.webcpp / "libs/config/include"),
         "-isystem", str(boost),
@@ -70,17 +72,10 @@ def main() -> int:
             if test.stem == "allocation_test":
                 command.append(str(source / "test/allocation_support/hooks.cpp"))
             if test.stem in {"boost_json_test", "document_test", "corpus_test"}:
-                command.append(str(args.webcpp / "tools/boost_json.cpp"))
-            if test.stem in {"document_test", "corpus_test"}:
-                charconv_root = args.webcpp / ".local/boost-source/libs/charconv/src"
-                charconv = sorted(charconv_root.glob("*.cpp"))
-                if not charconv:
-                    parser.error(
-                        "Document tests require Boost.Charconv sources in .local/boost-source"
-                    )
-                command += [
-                    "-DBOOST_CHARCONV_SOURCE=1", "-DBOOST_CHARCONV_NO_LIB=1", *map(str, charconv)
-                ]
+                try:
+                    command += json_sources(args.webcpp, boost)
+                except ValueError as error:
+                    parser.error(str(error))
             if args.no_exceptions:
                 command.append(str(args.webcpp / "tools/throw_exception.cpp"))
             command += ["-o", str(executable)]

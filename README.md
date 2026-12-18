@@ -1,15 +1,19 @@
 # webcpp::cbor
 
-Native header-only C++20 CBOR encoding, incremental events and borrowed views.
+Native header-only C++23 CBOR encoding, incremental events and borrowed views.
 The library owns its wire implementation and uses no external CBOR backend.
 Core operations use bounded state and explicit caller storage. Optional adapters
 map values directly to Boost.JSON and webcpp::document through webcpp::codecs.
 
 ## Build
 
-Place this tree at `libs/cbor` in the webcpp superproject. Install Boost 1.92 or
+Place this tree at `libs/cbor` in the webcpp superproject. Install Boost 1.93 or
 newer and configure B2 toolsets as the superproject's AGENTS.md describes.
 The core target depends only on Boost headers and webcpp::config.
+The Boost.JSON and document adapters also need matching Boost.Charconv
+sources. With Boost 1.93.0 headers, run
+`bash tools/ci/actions/boost/install.sh source .local/boost-source`
+from the superproject root or set `BOOST_SOURCE` to the unpacked Boost tree.
 
 Use the dependency commits recorded by the superproject, including codecs'
 operation-entry contract for per-conversion diagnostics. Initialize its submodules

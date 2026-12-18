@@ -14,6 +14,8 @@ from pathlib import Path
 import shutil
 import subprocess
 
+from boost_build import json_sources, supported_headers
+
 
 SURFACES = {
     "readers": "fuzz.cpp",
@@ -54,7 +56,7 @@ def build(args: argparse.Namespace, source: Path, surface: str, destination: Pat
     if compiler is None:
         raise ValueError("The selected compiler is unavailable")
     command = [
-        compiler, "-std=c++20", "-O1", "-g", "-fno-omit-frame-pointer",
+        compiler, "-std=c++23", "-O1", "-g", "-fno-omit-frame-pointer",
         "-fsanitize=fuzzer,address,undefined",
         "-fno-sanitize-recover=all",
         "-I" + str(source / "include"),
@@ -67,12 +69,7 @@ def build(args: argparse.Namespace, source: Path, surface: str, destination: Pat
             command.append("-I" + str(include))
     command.append(str(source / "test" / SURFACES[surface]))
     if surface == "dom":
-        command.append(str(args.webcpp / "tools/boost_json.cpp"))
-        charconv = sorted((args.webcpp / ".local/boost-source/libs/charconv/src").glob("*.cpp"))
-        if not charconv:
-            raise ValueError("The document bridge requires Boost.Charconv sources")
-        command += ["-DBOOST_CHARCONV_SOURCE=1", "-DBOOST_CHARCONV_NO_LIB=1"]
-        command += list(map(str, charconv))
+        command += json_sources(args.webcpp, args.boost)
     executable = destination / "fuzz"
     command += ["-o", str(executable)]
     with (destination / "build.log").open("w") as log:
@@ -94,6 +91,8 @@ def main() -> int:
     parser.add_argument("--seed", type=int, default=1511506096)
     parser.add_argument("--surfaces", nargs="+", choices=list(SURFACES), default=list(SURFACES))
     args = parser.parse_args()
+    if not supported_headers(args.boost):
+        parser.error("Pass --boost with Boost 1.93 or newer headers")
     if args.runs <= 0:
         parser.error("--runs must be positive")
     source = Path(__file__).resolve().parents[1]
@@ -107,7 +106,10 @@ def main() -> int:
         for index, data in enumerate(seed_inputs(source, surface)):
             (seeds / f"fixture-{index:04d}").write_bytes(data)
         print(f"Building {surface}", flush=True)
-        executable = build(args, source, surface, destination)
+        try:
+            executable = build(args, source, surface, destination)
+        except ValueError as error:
+            parser.error(str(error))
         print(f"Running {surface}: {args.runs} executions, seed {args.seed}", flush=True)
         command = [
             str(executable), str(seeds), f"-runs={args.runs}", f"-seed={args.seed}",

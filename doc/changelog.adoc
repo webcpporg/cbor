@@ -15,6 +15,7 @@ section describes changes for the next version of the collection.
 === Unreleased
 
 // tag::unreleased[]
+* Updated standalone verification and fuzzing to link Boost.Charconv with Boost.JSON.
 * Added native CBOR encoding, incremental events and borrowed error-aware views.
 * Added exact value conversion through codecs, Boost.JSON and document adapters.
 * Added deterministic profiles, semantic validation and bounded caller-owned workspaces.

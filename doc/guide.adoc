@@ -12,8 +12,12 @@ arrays, maps, tags, simple values and IEEE floating-point encodings.
 Use this library when a protocol, stored record or message requires those bytes.
 Its native wire implementation has no external CBOR backend.
 
-Install the library inside the webcpp superproject, with Boost 1.92 or newer and
-a {cpp}20 compiler. The superproject's AGENTS.md describes toolset configuration.
+Install the library inside the webcpp superproject, with Boost 1.93 or newer and
+a {cpp}23 compiler. The superproject's AGENTS.md describes toolset configuration.
+The Boost.JSON and document adapters link Boost.Charconv. For b2, the verifier
+and the fuzzers, set `BOOST_SOURCE` to the source tree matching the headers
+or install the pinned sources under `.local/boost-source` in the superproject.
+The standalone tools also accept a complete Boost source tree as `--boost`.
 Build and run the first example:
 
 [source,bash]
