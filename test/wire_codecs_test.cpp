@@ -169,6 +169,57 @@ void located_decode_diagnostics() {
     BOOST_TEST(framed && framed->offset == trailing.size() - 1);
 }
 
+/** Decode a T with a diagnostic collector; the published diagnostic. */
+template <class T>
+std::optional<cbor::diagnostic> refusal(std::vector<std::uint8_t> const& input,
+                                        cbor::errc expected) {
+    std::optional<cbor::diagnostic> collector;
+    auto const format = cbor::adapters::with_diagnostics(cbor::format(), collector);
+    auto const decoded = codecs::decode<T>(format, input);
+    BOOST_TEST(!decoded.has_value());
+    BOOST_TEST(!decoded && decoded.error() == expected);
+    BOOST_TEST(collector && collector->code == expected);
+    return collector;
+}
+
+void tagged_values_are_refused() {
+    // Typed parsing refuses a tag at the tag's own offset, wherever it
+    // appears: a leaf, an element, a record, a record value and a map key.
+    auto const leaf = refusal<std::uint64_t>(hex("c1 1a 51 4b 67 b0"), cbor::errc::type_mismatch);
+    BOOST_TEST(leaf && leaf->offset == 0U);
+    auto const element = refusal<std::vector<int>>(hex("82 01 c1 02"), cbor::errc::type_mismatch);
+    BOOST_TEST(element && element->offset == 2U);
+    BOOST_TEST(element && element->path_size == 1U && element->path[0].index == 1U);
+    auto const record = refusal<model::file_entry>(
+        hex("c0 a2 64 6e 61 6d 65 61 61 66 6c 65 6e 67 74 68 01"), cbor::errc::type_mismatch);
+    BOOST_TEST(record && record->offset == 0U);
+    auto const value = refusal<model::file_entry>(
+        hex("a2 64 6e 61 6d 65 c0 61 61 66 6c 65 6e 67 74 68 01"), cbor::errc::type_mismatch);
+    BOOST_TEST(value && value->offset == 6U);
+    auto const key =
+        refusal<std::map<std::string, int>>(hex("a1 c0 61 61 01"), cbor::errc::type_mismatch);
+    BOOST_TEST(key && key->offset == 1U);
+    auto const field =
+        refusal<model::file_entry>(hex("a1 c0 64 6e 61 6d 65 61 61"), cbor::errc::type_mismatch);
+    BOOST_TEST(field && field->offset == 1U);
+}
+
+void malformed_record_keys() {
+    // Invalid UTF-8 in a record key is located at the offending byte, under
+    // both policies; projection reports the same code.
+    auto const open = cbor::adapters::with_context(cbor::format(), open_records{});
+    auto const definite = hex("a2 61 ff 61 61 66 6c 65 6e 67 74 68 01");
+    auto const chunked = hex("a2 7f 61 6e 61 ff ff 61 61 66 6c 65 6e 67 74 68 01");
+    auto const closed_definite = refusal<model::file_entry>(definite, cbor::errc::invalid_utf8);
+    BOOST_TEST(closed_definite && closed_definite->offset == 2U);
+    auto const closed_chunked = refusal<model::file_entry>(chunked, cbor::errc::invalid_utf8);
+    BOOST_TEST(closed_chunked && closed_chunked->offset == 5U);
+    for (auto const& input : {definite, chunked}) {
+        auto const ignored = codecs::decode<model::file_entry>(open, input);
+        BOOST_TEST(!ignored && ignored.error() == cbor::errc::invalid_utf8);
+    }
+}
+
 void located_encode_diagnostics() {
     std::optional<cbor::diagnostic> collector;
     auto const format = cbor::adapters::with_diagnostics(cbor::format(), collector);
@@ -255,6 +306,8 @@ void composed_sizes() {
 int main() {
     round_trips();
     located_decode_diagnostics();
+    tagged_values_are_refused();
+    malformed_record_keys();
     located_encode_diagnostics();
     output_capacity_and_sizes();
     validation_policy();

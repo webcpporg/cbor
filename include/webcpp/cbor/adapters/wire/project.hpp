@@ -80,24 +80,28 @@ struct view_binding : wire_binding {
         return tags.begin() == tags.end();
     }
 
-    /** Visit map entries in wire order; f returns false to stop. */
+    /** Visit map entries in wire order; f returns false to stop.
+
+        An untagged text key is checked as UTF-8 before f sees it, so a
+        malformed key is invalid_utf8 under both unknown-key policies and for
+        every destination, as in typed parsing. The persistent frame holds
+        only the iterator and the current entry: each level of a nested
+        projection keeps it while its children are projected.
+    */
     template <class F>
     static void each_entry(item const& v, F&& f, code& ec) {
-        if (!untagged(v)) {
-            ec = make_error_code(errc::type_mismatch);
+        auto entries = first_entry(v, ec);
+        if (!entries) {
             return;
         }
-        auto map = v.as_map();
-        if (!map) {
-            ec = map.error().code;
-            return;
-        }
-        for (auto entry : *map) {
+        for (auto& it = *entries; it != views::entry_sentinel{}; ++it) {
+            auto const entry = *it;
             if (!entry) {
                 ec = entry.error().code;
                 return;
             }
-            if (!f(entry->key, entry->value)) {
+            ec = key_error(entry->key);
+            if (ec || !f(entry->key, entry->value)) {
                 return;
             }
         }
@@ -106,16 +110,12 @@ struct view_binding : wire_binding {
     /** Visit array elements in wire order; f returns false to stop. */
     template <class F>
     static void each_element(item const& v, F&& f, code& ec) {
-        if (!untagged(v)) {
-            ec = make_error_code(errc::type_mismatch);
+        auto elements = first_element(v, ec);
+        if (!elements) {
             return;
         }
-        auto array = v.as_array();
-        if (!array) {
-            ec = array.error().code;
-            return;
-        }
-        for (auto element : *array) {
+        for (auto& it = *elements; it != views::item_sentinel{}; ++it) {
+            auto const element = *it;
             if (!element) {
                 ec = element.error().code;
                 return;
@@ -141,8 +141,10 @@ struct view_binding : wire_binding {
     }
 
     /** A record key must be untagged text; an integer key is never coerced.
+
+        each_entry already reported a malformed text key with its own code.
         @param key Key item.
-        @return The key text, or nullopt for another kind or a malformed chunk.
+        @return The key text, or nullopt for another kind.
     */
     static std::optional<key_text> record_key(item const& key) {
         if (key.type() != kind_type::text_string || !untagged(key)) {
@@ -194,6 +196,55 @@ struct view_binding : wire_binding {
     }
 
 private:
+    // The fallible accessors below run in their own frames, so their results
+    // and diagnostics never stay on the stack of a nested projection.
+
+    /** The first entry of an untagged map, or nullopt with ec set. */
+    static std::optional<views::basic_entry_iterator<Traits>> first_entry(item const& v, code& ec) {
+        if (!untagged(v)) {
+            ec = make_error_code(errc::type_mismatch);
+            return std::nullopt;
+        }
+        auto map = v.as_map();
+        if (!map) {
+            ec = map.error().code;
+            return std::nullopt;
+        }
+        return map->begin();
+    }
+
+    /** The first element of an untagged array, or nullopt with ec set. */
+    static std::optional<views::basic_item_iterator<Traits>> first_element(item const& v,
+                                                                           code& ec) {
+        if (!untagged(v)) {
+            ec = make_error_code(errc::type_mismatch);
+            return std::nullopt;
+        }
+        auto array = v.as_array();
+        if (!array) {
+            ec = array.error().code;
+            return std::nullopt;
+        }
+        return array->begin();
+    }
+
+    /** The UTF-8 failure of an untagged text key, or a cleared code. */
+    static code key_error(item const& key) {
+        if (key.type() != kind_type::text_string || !untagged(key)) {
+            return {};
+        }
+        auto text = key.as_text();
+        if (!text) {
+            return text.error().code;
+        }
+        for (auto chunk : text->chunks()) {
+            if (!chunk) {
+                return chunk.error().code;
+            }
+        }
+        return {};
+    }
+
     template <class R, class T>
     static void assign(R const& result, T& out, code& ec) {
         if (!result) {
@@ -259,9 +310,13 @@ private:
 
     The projection navigates the borrowed view: it never reparses, copies the
     document or validates what it does not read. Errors of descendants appear
-    when the traversal reaches them, with their CBOR code, and an entry skipped
+    when the traversal reaches them, with their CBOR code. Every text key is
+    UTF-8 checked when its entry is reached, and the value of an entry skipped
     by wire::unknown_keys::ignore is checked only structurally. Records require
     untagged text keys; an integer key is a type mismatch, never a text key.
+    The recursion follows the nesting of T, never the input, and each level
+    keeps one view iterator and entry on the stack; the guide gives the
+    measured cost on WebAssembly.
     Unknown keys are rejected by default. A failed projection leaves the view
     usable. A sequence or map destination can hold a prefix of complete entries
     after a failure; a record or scalar is assigned only on success.

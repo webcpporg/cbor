@@ -25,6 +25,7 @@
 #include <bit>
 #include <cmath>
 #include <cstdint>
+#include <forward_list>
 #include <limits>
 #include <map>
 #include <string>
@@ -66,6 +67,9 @@ struct text_only {
     std::string text{};
 };
 BOOST_DESCRIBE_STRUCT(text_only, (), (text))
+
+struct empty_record {};
+BOOST_DESCRIBE_STRUCT(empty_record, (), ())
 
 using unique_names = boost::multi_index_container<
     std::string, boost::multi_index::indexed_by<
@@ -222,6 +226,52 @@ void chunked_record_keys() {
     auto const input = hex("a2 7f 62 6e 61 62 6d 65 ff 64 64 65 6d 6f 66 6c 65 6e 67 74 68 18 2a");
     error_code ec;
     BOOST_TEST(decode<model::file_entry>(input, ec) == (model::file_entry{"demo", 42}));
+    BOOST_TEST(!ec);
+}
+
+void malformed_record_keys() {
+    // A text key with invalid UTF-8 is invalid_utf8 under both policies, for
+    // every destination, as in typed parsing: never a type mismatch of the
+    // destination. "\xff" definite, then "n" "\xff" as an indefinite key.
+    auto const definite = hex("a2 61 ff 61 61 66 6c 65 6e 67 74 68 01");
+    auto const chunked = hex("a2 7f 61 6e 61 ff ff 61 61 66 6c 65 6e 67 74 68 01");
+    for (auto const& input : {definite, chunked}) {
+        for (auto const policy : {wire::unknown_keys::reject, wire::unknown_keys::ignore}) {
+            error_code ec;
+            decode<model::file_entry>(input, ec, {.unknown = policy});
+            BOOST_TEST(ec == cbor::errc::invalid_utf8);
+            decode<local::empty_record>(input, ec, {.unknown = policy});
+            BOOST_TEST(ec == cbor::errc::invalid_utf8);
+        }
+        error_code ec;
+        decode<std::map<std::string, int>>(input, ec);
+        BOOST_TEST(ec == cbor::errc::invalid_utf8);
+        decode<std::map<std::int64_t, int>>(input, ec);
+        BOOST_TEST(ec == cbor::errc::invalid_utf8);
+    }
+    // The key of a later entry is checked when the traversal reaches it,
+    // after the earlier fields converted.
+    error_code ec;
+    decode<model::file_entry>(hex("a2 64 6e 61 6d 65 61 61 62 6c ff 01"), ec);
+    BOOST_TEST(ec == cbor::errc::invalid_utf8);
+    // A tagged key is refused for its tag first.
+    decode<model::file_entry>(hex("a1 c0 61 ff 01"), ec);
+    BOOST_TEST(ec == cbor::errc::type_mismatch);
+}
+
+void unsized_sequences() {
+    // A range without a size writes an indefinite array, which the
+    // deterministic profiles refuse; reading it back is exact.
+    std::forward_list<int> const values{1, 2};
+    BOOST_TEST(encode(values, cbor::encoding_profile::general) == hex("9f 01 02 ff"));
+    for (auto const profile : {cbor::encoding_profile::rfc8949_core_deterministic,
+                               cbor::encoding_profile::rfc8949_length_first}) {
+        error_code ec;
+        BOOST_TEST(wire_test::encode(values, profile, ec).empty());
+        BOOST_TEST(ec == cbor::errc::non_deterministic_encoding);
+    }
+    error_code ec;
+    BOOST_TEST((decode<std::vector<int>>(hex("9f 01 02 ff"), ec) == std::vector<int>{1, 2}));
     BOOST_TEST(!ec);
 }
 
@@ -464,6 +514,8 @@ int main() {
     precedence();
     integer_key_is_not_text();
     chunked_record_keys();
+    malformed_record_keys();
+    unsized_sequences();
     closed_records();
     text_versus_bytes();
     tags_are_refused();

@@ -17,6 +17,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <forward_list>
 #include <map>
 #include <string>
 #include <vector>
@@ -93,6 +94,27 @@ void buffer_sizes_and_profiles() {
              });
     error_code ec;
     BOOST_TEST(drain(sr, 3, ec) == hex(wire_test::manifest_deterministic));
+}
+
+void unsized_sequences() {
+    // A range without a size streams as an indefinite array in the general
+    // profile and fails in the deterministic ones, like the push writer.
+    std::forward_list<int> const values{1, 2};
+    cbor::adapters::serializer sr;
+    error_code ec;
+    for (std::size_t const size : {1U, 2U, 3U, 7U, 4096U}) {
+        sr.reset(&values);
+        BOOST_TEST(drain(sr, size, ec) == hex("9f 01 02 ff"));
+        BOOST_TEST(!ec);
+    }
+    std::array<std::uint8_t, 64> keys{};
+    sr.reset(&values,
+             {
+                 .encoding = {.profile = cbor::encoding_profile::rfc8949_core_deterministic},
+                 .workspace = {.key_bytes = cbor::writable_bytes(keys)},
+             });
+    BOOST_TEST(drain(sr, 7, ec).empty());
+    BOOST_TEST(ec == cbor::errc::non_deterministic_encoding);
 }
 
 void reuse_for_two_objects() {
@@ -183,6 +205,7 @@ void borrowed_payload() {
 
 int main() {
     buffer_sizes_and_profiles();
+    unsized_sequences();
     reuse_for_two_objects();
     failures();
     borrowed_payload();
