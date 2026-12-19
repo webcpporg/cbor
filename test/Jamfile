@@ -11,7 +11,7 @@ webcpp.targets native emscripten wasip2 wasip3 ;
 # The Wire headers need the optional Wire target; every other header compiles
 # with the core and the codecs and document integrations alone.
 webcpp.headers-alone cbor : ../include : cbor.hpp cbor/*.hpp cbor/detail/*.hpp
-    cbor/views/*.hpp cbor/adapters/[^w]*.hpp cbor/adapters/detail/*.hpp ;
+    cbor/views/*.hpp "cbor/adapters/[^w]*.hpp" cbor/adapters/detail/*.hpp ;
 webcpp.headers-alone cbor : ../include : cbor/adapters/wire.hpp cbor/adapters/wire/*.hpp
     : <library>/webcpp/cbor//wire ;
 webcpp.compile config : config_test.cpp ;

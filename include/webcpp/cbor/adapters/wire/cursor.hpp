@@ -120,7 +120,9 @@ public:
                       read_options options = read_options(),
                       cursor_mode mode = cursor_mode::single) = delete;
 
-    /** Whether the traversal ended, normally or with a failure. */
+    /** Whether the traversal ended, normally or with a failure.
+        @return True after the last event or a failure.
+    */
     [[nodiscard]] bool done() const noexcept { return done_; }
 
     /** The current event.
