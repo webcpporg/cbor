@@ -23,6 +23,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <type_traits>
 #include <vector>
 
 namespace cbor = webcpp::cbor;
@@ -31,6 +32,9 @@ using boost::system::error_code;
 using wire_test::hex;
 
 static_assert(wire::event_cursor<cbor::adapters::wire_cursor>);
+// A priming failure would read as a normal end in wire::drive, so every
+// constructor reports it through an error code.
+static_assert(!std::is_constructible_v<cbor::adapters::wire_cursor, cbor::bytes_view>);
 
 namespace {
 
@@ -416,7 +420,8 @@ void cursor_stepping() {
     BOOST_TEST(!ec && cursor.done());
     // skip on a tag consumes the tagged container.
     auto const nested = hex("82 c1 82 01 02 03");
-    cursor.reset(cbor::bytes_view(nested));
+    cursor.reset(cbor::bytes_view(nested), ec);
+    BOOST_TEST(!ec && !cursor.done());
     cursor.next(ec);
     BOOST_TEST(cursor.current().kind == wire::event_kind::tag);
     cursor.skip(ec);
@@ -446,9 +451,16 @@ void cursor_failures() {
     BOOST_TEST(ec == cbor::errc::unexpected_eof && none.done());
     BOOST_TEST(none.error() == cbor::errc::unexpected_eof);
     cbor::read_options const defaults;
-    cbor::adapters::wire_cursor const no_roots(cbor::bytes_view(empty), ec, defaults,
-                                               cbor::cursor_mode::sequence);
+    cbor::adapters::wire_cursor no_roots(cbor::bytes_view(empty), ec, defaults,
+                                         cbor::cursor_mode::sequence);
     BOOST_TEST(!ec && no_roots.done());
+    // reset reports a priming failure the same way, and a later reset clears it.
+    auto const reserved = hex("1c");
+    no_roots.reset(cbor::bytes_view(reserved), ec);
+    BOOST_TEST(ec == cbor::errc::reserved_additional_info && no_roots.done());
+    auto const one = hex("01");
+    no_roots.reset(cbor::bytes_view(one), ec);
+    BOOST_TEST(!ec && !no_roots.done());
 }
 
 void cursor_copies() {

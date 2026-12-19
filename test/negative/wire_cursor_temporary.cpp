@@ -9,10 +9,13 @@
 
 #include <webcpp/cbor/adapters/wire/cursor.hpp>
 
+#include <boost/system/error_code.hpp>
+
 #include <cstdint>
 #include <vector>
 
 int main() {
-    webcpp::cbor::adapters::wire_cursor cursor(std::vector<std::uint8_t>{0x01});
+    boost::system::error_code ec;
+    webcpp::cbor::adapters::wire_cursor cursor(std::vector<std::uint8_t>{0x01}, ec);
     return cursor.done() ? 0 : 1;
 }

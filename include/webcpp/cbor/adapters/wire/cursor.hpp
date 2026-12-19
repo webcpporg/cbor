@@ -28,9 +28,10 @@ namespace webcpp::cbor::adapters {
     It steps one basic_cursor, the same engine as push parsing, and presents
     each native event that has a generic model as a wire::event, so the shared
     algorithms such as wire::drive and wire::typed_reader run over CBOR. It
-    satisfies webcpp::wire::event_cursor: the constructor primes it, current()
-    is valid until the next call of next or skip, payloads borrow the input,
-    and a failure is sticky. A definite string arrives as one final event; an
+    satisfies webcpp::wire::event_cursor: the constructor primes it and
+    reports a priming failure through its error code, current() is valid
+    until the next call of next or skip, payloads borrow the input, and a
+    failure is sticky. A definite string arrives as one final event; an
     indefinite string as partial fragments and a final empty fragment.
     @tparam Traits Fixed storage and diagnostic capacities.
 */
@@ -69,21 +70,11 @@ class basic_wire_cursor {
     }
 
 public:
-    /** Bind immutable input and prime the first event.
-
-        A failure while priming makes done() true; next, skip and error()
-        report it.
-        @param input Encoded bytes that outlive the cursor and its events.
-        @param options Limits for the whole traversal.
-        @param mode Single root, or a CBOR sequence.
-    */
-    explicit basic_wire_cursor(bytes_view input, read_options options = read_options(),
-                               cursor_mode mode = cursor_mode::single)
-        : cursor_(input, options, mode) {
-        advance();
-    }
-
     /** Bind immutable input, prime the first event and report a priming failure.
+
+        Every constructor takes the error code: a priming failure also makes
+        done() true, which a generic pump such as wire::drive cannot tell from
+        a normal end, so it must be checked here.
         @param input Encoded bytes that outlive the cursor and its events.
         @param ec Cleared, or set to the priming failure.
         @param options Limits for the whole traversal.
@@ -95,17 +86,6 @@ public:
         advance();
         ec = error();
     }
-
-    /** Refuse to borrow a temporary owning range.
-        @tparam Range The rejected owning range.
-        @param input The rejected temporary.
-        @param options Limits.
-        @param mode Framing.
-    */
-    template <class Range>
-        requires(std::ranges::contiguous_range<Range> && !std::ranges::borrowed_range<Range>)
-    basic_wire_cursor(Range&& input, read_options options = read_options(),
-                      cursor_mode mode = cursor_mode::single) = delete;
 
     /** Refuse to borrow a temporary owning range.
         @tparam Range The rejected owning range.
@@ -184,13 +164,14 @@ public:
         return failure_;
     }
 
-    /** Start an independent traversal of new input and prime it.
-        @param input New encoded bytes.
+    /** Start an independent traversal of new input, prime it and report a priming failure.
+        @param input New encoded bytes that outlive the cursor and its events.
+        @param ec Cleared, or set to the priming failure.
         @param options Limits.
         @param mode Framing.
     */
-    void reset(bytes_view input, read_options options = read_options(),
-               cursor_mode mode = cursor_mode::single) {
+    void reset(bytes_view input, boost::system::error_code& ec,
+               read_options options = read_options(), cursor_mode mode = cursor_mode::single) {
         cursor_.reset(input, options, mode);
         translator_.reset();
         current_ = {};
@@ -198,7 +179,20 @@ public:
         pending_ = false;
         done_ = false;
         advance();
+        ec = error();
     }
+
+    /** Refuse to borrow a temporary owning range.
+        @tparam Range The rejected owning range.
+        @param input The rejected temporary.
+        @param ec Unused.
+        @param options Limits.
+        @param mode Framing.
+    */
+    template <class Range>
+        requires(std::ranges::contiguous_range<Range> && !std::ranges::borrowed_range<Range>)
+    void reset(Range&& input, boost::system::error_code& ec, read_options options = read_options(),
+               cursor_mode mode = cursor_mode::single) = delete;
 };
 
 /** Default-capacity Wire event cursor over complete CBOR input. */
