@@ -178,7 +178,12 @@ bool same(T const& a, T const& b) {
     }
 }
 
-/** Strict typed parsing agrees with lazy projection and Codecs. */
+/** Strict typed parsing agrees with lazy projection and Codecs.
+
+    Called only for input the cursor accepts: well formed, valid UTF-8 and
+    within the limits. A strict failure is then the destination's, so the
+    projection must fail with the same code, not only succeed alike.
+*/
 template <class T>
 void typed(cbor::bytes_view input) {
     T strict{};
@@ -190,8 +195,8 @@ void typed(cbor::bytes_view input) {
     if (parsed.has_value() != decoded.has_value() || (decoded && !same(*decoded, strict))) {
         fail("parse_typed and codecs disagree", input);
     }
-    if (!parsed) {
-        return;
+    if (!parsed && decoded.error() != parsed.error().code) {
+        fail("parse_typed and codecs fail differently", input);
     }
     auto document = cbor::views::read(input, limits());
     T lazy{};
@@ -199,7 +204,16 @@ void typed(cbor::bytes_view input) {
     if (document) {
         cbor::adapters::project(document->root(), lazy, ec);
     }
-    if (!document || ec || !same(lazy, strict)) {
+    if (!document) {
+        fail("a well-formed input has no view", input);
+    }
+    if (!parsed) {
+        if (ec != parsed.error().code) {
+            fail("strict and lazy failures differ", input);
+        }
+        return;
+    }
+    if (ec || !same(lazy, strict)) {
         fail("strict success without equal projection", input);
     }
     auto const again = webcpp::codecs::encode(cbor::format(), strict);
