@@ -322,6 +322,15 @@ class index_builder {
         return checked_child{*value, *end - value->start};
     }
 
+    /** Checks a map entry's value after its key; an array element has no second child. */
+    basic_result<checked_child, Traits> second_child() {
+        if constexpr (Map) {
+            return child(path_kind::map_value);
+        } else {
+            return checked_child{};
+        }
+    }
+
     /** Recognizes an allowed parent end without treating EOF as success. */
     [[nodiscard]] bool complete() const noexcept {
         if (!parent_.value.indefinite) {
@@ -357,13 +366,7 @@ public:
             if (!first) {
                 return first.error();
             }
-            const auto second = [&]() -> basic_result<checked_child, Traits> {
-                if constexpr (Map) {
-                    return child(path_kind::map_value);
-                } else {
-                    return checked_child{};
-                }
-            }();
+            const auto second = second_child();
             if (!second) {
                 return second.error();
             }
