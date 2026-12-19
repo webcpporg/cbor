@@ -50,10 +50,10 @@ void diagnostics_own_locations_and_format_without_partial_output() {
     }
     const std::string_view message(output.data(), *formatted);
     // Then its own error and physical locations remain available.
-    BOOST_TEST(message.find("unexpected_eof") != std::string_view::npos);
-    BOOST_TEST(message.find("offset=4") != std::string_view::npos);
-    BOOST_TEST(message.find("item=3") != std::string_view::npos);
-    BOOST_TEST(message.find("[2]") != std::string_view::npos);
+    BOOST_TEST(message.contains("unexpected_eof"));
+    BOOST_TEST(message.contains("offset=4"));
+    BOOST_TEST(message.contains("item=3"));
+    BOOST_TEST(message.contains("[2]"));
 
     // And insufficient formatting storage is left unchanged.
     std::array<char, 2> small{'x', 'y'};
