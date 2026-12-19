@@ -47,6 +47,12 @@ webcpp.run wire_events : wire_events_test.cpp : <library>/webcpp/cbor//wire ;
 webcpp.run wire_serializer : wire_serializer_test.cpp : <library>/webcpp/cbor//wire ;
 webcpp.run wire_codecs : wire_codecs_test.cpp : <library>/webcpp/cbor//wire ;
 webcpp.run wire_robustness : wire_robustness_test.cpp : <library>/webcpp/cbor//wire ;
+# The projection stack canary runs with WebAssembly's default 64 KiB stack
+# pinned on every wasm target; Emscripten checks each frame against it.
+webcpp.run wire_stack : wire_stack_test.cpp : <library>/webcpp/cbor//wire
+    <target-os>wasi:<linkflags>-Wl,-z,stack-size=65536
+    <toolset>emscripten:<linkflags>-sSTACK_SIZE=65536
+    <toolset>emscripten:<linkflags>-sSTACK_OVERFLOW_CHECK=2 ;
 webcpp.compile fuzz_wire : fuzz_wire.cpp : <library>/webcpp/cbor//wire ;
 webcpp.compile-fail negative_wire_cursor_temporary : negative/wire_cursor_temporary.cpp
     : <library>/webcpp/cbor//wire ;
