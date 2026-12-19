@@ -8,11 +8,16 @@
 #define WEBCPP_CBOR_ADAPTERS_WIRE_HPP
 
 // The shared Wire mapping of CBOR (target /webcpp/cbor//wire): the binding and
-// push writer, and the projection of lazy views.
+// push writer, the projection of lazy views, the generic event mapping for push
+// parsing and pull cursors, and the event writer for wire::forward.
 
 #include <webcpp/cbor/config.hpp>
 
 #include <webcpp/cbor/adapters/wire/binding.hpp>
+#include <webcpp/cbor/adapters/wire/cursor.hpp>
+#include <webcpp/cbor/adapters/wire/event_writer.hpp>
+#include <webcpp/cbor/adapters/wire/events.hpp>
+#include <webcpp/cbor/adapters/wire/handler.hpp>
 #include <webcpp/cbor/adapters/wire/project.hpp>
 
 #endif  // WEBCPP_CBOR_ADAPTERS_WIRE_HPP
