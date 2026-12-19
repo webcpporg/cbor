@@ -9,8 +9,10 @@
 #include <boost/core/lightweight_test.hpp>
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <string_view>
+#include <vector>
 
 namespace cbor = webcpp::cbor;
 
@@ -199,6 +201,62 @@ void counting_and_sink_errors_do_not_silently_truncate() {
     BOOST_TEST_EQ(invalid.bytes_written(), 0U);
 }
 
+/** A sink that records which writes were borrowed. */
+struct borrow_log {
+    std::vector<std::size_t>* copied{};
+    std::vector<std::size_t>* borrowed{};
+
+    [[nodiscard]] cbor::result<void> write(cbor::bytes_view bytes) const {
+        copied->push_back(bytes.size());
+        return {};
+    }
+
+    [[nodiscard]] cbor::result<void> write_borrowed(cbor::bytes_view bytes) const {
+        borrowed->push_back(bytes.size());
+        return {};
+    }
+};
+
+static_assert(cbor::borrowing_sink_for<borrow_log, cbor::default_traits>);
+static_assert(!cbor::borrowing_sink_for<cbor::span_sink, cbor::default_traits>);
+
+void completion_and_borrowed_payload_are_observable() {
+    // Scenario: completion and borrowed payload are observable.
+    // Given a sink that can borrow payload.
+    // When a root is written, finished, misused and reset.
+    // Then only caller string payload is borrowed and done reports a complete root.
+
+    std::vector<std::size_t> copied;
+    std::vector<std::size_t> borrowed;
+    cbor::basic_encoder<borrow_log> encoder(borrow_log{.copied = &copied, .borrowed = &borrowed});
+    BOOST_TEST(!encoder.done());
+    BOOST_TEST(encoder.begin_array(3).has_value());
+    BOOST_TEST(encoder.text("abc").has_value());
+    std::array<std::uint8_t, 2> const payload{1, 2};
+    BOOST_TEST(encoder.bytes(payload).has_value());
+    BOOST_TEST(encoder.unsigned_integer(500).has_value());
+    BOOST_TEST(!encoder.done());
+    BOOST_TEST(encoder.end_array().has_value());
+    BOOST_TEST(encoder.done());
+    // Headers are copied; the caller's text and bytes are lent.
+    BOOST_TEST((borrowed == std::vector<std::size_t>{3, 2}));
+    BOOST_TEST((copied == std::vector<std::size_t>{1, 1, 1, 3}));
+    BOOST_TEST(encoder.finish().has_value());
+    BOOST_TEST(encoder.done());
+    // A failure clears done until reset.
+    BOOST_TEST(!encoder.null().has_value());
+    BOOST_TEST(!encoder.done());
+    encoder.reset(borrow_log{.copied = &copied, .borrowed = &borrowed});
+    BOOST_TEST(!encoder.done());
+    BOOST_TEST(encoder.null().has_value());
+    BOOST_TEST(encoder.done());
+    // A span sink copies everything and reports the same completion.
+    std::array<std::uint8_t, 4> out{};
+    cbor::bytes_encoder copying{cbor::span_sink(out)};
+    BOOST_TEST(copying.text("ab").has_value());
+    BOOST_TEST(copying.done());
+}
+
 }  // namespace
 
 int main() {
@@ -207,5 +265,6 @@ int main() {
     streaming_strings_validate_transport_and_encoded_chunk_boundaries();
     raw_half_bits_and_integer_boundaries_are_preserved();
     counting_and_sink_errors_do_not_silently_truncate();
+    completion_and_borrowed_payload_are_observable();
     return boost::report_errors();
 }
