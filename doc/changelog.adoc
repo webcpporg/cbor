@@ -23,4 +23,7 @@ section describes changes for the next version of the collection.
 * Added deterministic profiles, semantic validation and bounded caller-owned workspaces.
 * Fixed corpus verification on Python 3.9 without changing test vectors.
 * Fixed MSVC compilation of sequence traversal and allocation instrumentation.
+* Added the optional Wire target: described types through Codecs, lazy projection, typed push parsing, a Wire event cursor and a pull serializer.
+* Added basic_encoder::done() and borrowing sinks that receive caller payload without a copy.
+* Improved the stack use of lazy view traversal by running structural and semantic scans in separate frames.
 // end::unreleased[]

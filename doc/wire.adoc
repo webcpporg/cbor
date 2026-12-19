@@ -135,9 +135,12 @@ fragments borrow the current write and expire when the callback returns.
 
 `adapters::project` navigates a borrowed view: it never reparses or copies
 the document and validates only what it reads. Errors of descendants appear
-when the traversal reaches them. An entry skipped by
-`wire::unknown_keys::ignore` is checked only structurally, so its text is not
-UTF-8 checked; decode through Codecs when every byte must be valid.
+when the traversal reaches them. Every text key is UTF-8 checked when its
+entry is reached, under both policies and for every destination, so a
+malformed key is `invalid_utf8` as in typed parsing. The value of an entry
+skipped by `wire::unknown_keys::ignore` is checked only structurally, so its
+text is not UTF-8 checked; decode through Codecs when every byte must be
+valid.
 
 [source,cpp]
 ----
@@ -183,9 +186,11 @@ include::{examples}/wire.cpp[tag=keys,indent=0]
 include::{examples}/wire.cpp[tag=cursor,indent=0]
 ----
 
-The cursor is primed by its constructor; the overload with an error code
-reports a priming failure, which `wire::drive` alone would read as an end.
-`error()` and `diagnostic()` return the sticky failure. `skip` consumes one
+The cursor is primed by its constructor. A priming failure, such as empty or
+truncated input, also makes `done()` true, which `wire::drive` alone would
+read as a normal end, so the constructor and `reset` take an error code that
+reports it and no overload omits it. `error()` and `diagnostic()` return the
+sticky failure. `skip` consumes one
 complete value: a container, a tagged value or the rest of a string.
 
 [#cbor-wire-forward]
@@ -194,9 +199,12 @@ complete value: a container, a tagged value or the rest of a string.
 `adapters::event_writer` presents an encoder to `wire::forward` and
 `wire::encoder_visitor`. Forwarding the events of a cursor reproduces the
 input exactly when it uses preferred serialization and has no indefinite
-string; a non-preferred head keeps its value. Every indefinite string, and a
-string split by a transport, arrives as partial fragments, which `wire::forward`
-refuses with `unsupported_value` without writing. A decimal beyond 64 bits and
+string. A non-preferred head, such as `18 05` for 5, keeps its value but is
+written in preferred form, `05`: a generic event carries no encoded head
+width, so this rewrite cannot be detected and is not refused, a deviation
+from the shared rule that a lossy forward is refused. Every indefinite
+string, and a string split by a transport, arrives as partial fragments,
+which `wire::forward` refuses with `unsupported_value` without writing. A decimal beyond 64 bits and
 an extension are refused the same way. A float of another width or a native
 event that is not a simple value is refused with `unsupported_representation`.
 
@@ -231,7 +239,7 @@ the shared codes for the others:
 | Integer outside the target | `cbor::errc::number_out_of_range`
 | Float that the target cannot hold exactly | `cbor::errc::unsupported_representation`
 | Repeated record key | `cbor::errc::duplicate_key`
-| Invalid UTF-8 | `cbor::errc::invalid_utf8`
+| Invalid UTF-8, in a value or a key | `cbor::errc::invalid_utf8`
 | Unknown record key | `wire::errc::unknown_field`
 | Missing record key | `wire::errc::missing_field`
 | Destination refused an entry | `wire::errc::sink_rejected`
@@ -251,3 +259,29 @@ Destinations allocate as their types do. Sorting dynamic keys keeps one
 pointer per entry; the pull serializer owns a small packet for the current
 operation; a fragmented record key is joined. Throwing reads of the
 serializer exist only when exceptions are enabled.
+
+Projection recurses once per nesting level of the destination type, never of
+the input: each record, map or sequence level keeps its view iterator and
+current entry on the stack while its children are projected, and the
+deepest level scans the structure of the entry it skips. Views carry their
+diagnostics inline, so these frames are large where WebAssembly keeps them,
+in linear memory under a 64 KiB default stack. Measured on wasm32-wasip2
+with wasi-sdk 34 and the default traits, as the smallest stack that runs:
+
+[cols="2,1,1,1",options="header"]
+|===
+| Build | One record | Per record or map level | Per sequence level
+| Debug (`-O0`) | 30 KiB | 2.6 KiB | 2.0 KiB
+| Release (`-O3`) | 23 KiB | 2.4 KiB | 1.6 KiB
+|===
+
+A destination seven container levels deep, records, a map and sequences,
+needs 43 KiB in a debug build. The test `wire_stack` projects exactly that
+under both policies with the stack pinned to 64 KiB on every WebAssembly
+target, with Emscripten's overflow check on, so a change that spends the
+margin fails there. Link a deeper destination with a larger stack, for
+example `-Wl,-z,stack-size=` for WASI or `-sSTACK_SIZE=` for Emscripten.
+Typed parsing and the serializer hold the state of a whole type in one
+object and step it once per event or operation; their call depth also
+follows the type, with frames that hold no views. The same test decodes and
+encodes the destination through Codecs under the pinned stack.
