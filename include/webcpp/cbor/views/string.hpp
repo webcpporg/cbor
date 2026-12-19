@@ -12,6 +12,7 @@
 #include <webcpp/cbor/views/container.hpp>
 
 #include <algorithm>
+#include <cassert>
 #include <string_view>
 
 namespace webcpp::cbor::views {
@@ -133,7 +134,10 @@ public:
      @pre This iterator is not at end.
      @return A copy of the cached result.
     */
-    [[nodiscard]] result_type operator*() const { return *cached_; }
+    [[nodiscard]] result_type operator*() const {
+        assert(cached_.has_value());
+        return *cached_;
+    }
 
     /** Advances to another chunk, or consumes the error element.
      @pre This iterator is not at end.
