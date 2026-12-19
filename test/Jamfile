@@ -50,3 +50,4 @@ webcpp.compile-fail negative_wire_multimap_destination : negative/wire_multimap_
 webcpp.run wire_events : wire_events_test.cpp : <library>/webcpp/cbor//wire ;
 webcpp.compile-fail negative_wire_cursor_temporary : negative/wire_cursor_temporary.cpp
     : <library>/webcpp/cbor//wire ;
+webcpp.run wire_serializer : wire_serializer_test.cpp : <library>/webcpp/cbor//wire ;
