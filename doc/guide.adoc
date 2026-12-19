@@ -62,6 +62,8 @@ must reject the whole message.
 | Fixed state; deterministic maps use explicit key storage.
 | Whole-value codecs | Convert an application type or supported DOM.
 | Type-specific context controls DOM storage and scratch.
+| Wire mapping | Map described records, sequences and maps; see <<cbor-wire>>.
+| Optional target; projection, typed parsing, events and a pull serializer.
 |===
 
 The core convenience header is `webcpp/cbor.hpp`.
@@ -150,7 +152,8 @@ Neither implicitly enables semantic or application schema validation.
 == Convert whole values
 
 Whole-value conversion uses webcpp::codecs and a `webcpp::cbor::value_traits`
-specialization. A type supplies reading and/or writing independently.
+specialization, or the Wire mapping for described types (<<cbor-wire-codecs>>).
+A type supplies reading and/or writing independently.
 Reading receives a value reader; writing receives an encoder. Both receive the
 selected concrete context. No intermediate JSON text is used.
 

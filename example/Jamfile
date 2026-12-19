@@ -11,3 +11,4 @@ webcpp.targets native emscripten wasip2 wasip3 ;
 webcpp.example inspect.cpp ;
 webcpp.example events.cpp ;
 webcpp.example codecs.cpp ;
+webcpp.example wire.cpp : <library>/webcpp/cbor//wire ;

@@ -7,6 +7,6 @@
 import webcpp ;
 
 project : requirements <library>/webcpp/cbor//boost_json
-    <library>/webcpp/cbor//document ;
+    <library>/webcpp/cbor//document <library>/webcpp/cbor//wire ;
 webcpp.doc cbor : cbor.adoc ;
 webcpp.reference cbor ;
