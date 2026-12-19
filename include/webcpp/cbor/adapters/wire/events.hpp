@@ -36,6 +36,20 @@ inline constexpr std::int64_t simple_value_subtype = 7;
 
 namespace detail {
 
+/** The exact encoding of every simple value code, in static storage. */
+inline constexpr auto simple_encodings = [] {
+    std::array<std::array<std::byte, 2>, 256> table{};
+    for (unsigned code = 0; code < table.size(); ++code) {
+        if (code < 24) {
+            table[code][0] = static_cast<std::byte>(0xe0U | code);
+        } else {
+            table[code][0] = std::byte{0xf8};
+            table[code][1] = static_cast<std::byte>(code);
+        }
+    }
+    return table;
+}();
+
 /** Translate native CBOR events into generic Wire events, one at a time.
 
     Each native event yields at most one generic event, so a consumer that
@@ -81,7 +95,6 @@ class event_translator {
     std::array<frame, Traits::max_depth> frames_{};
     std::size_t depth_{};
     string_state string_{};
-    std::array<std::byte, 2> simple_{};
 
     [[nodiscard]] wire::position where() const noexcept {
         if (depth_ == 0) {
@@ -121,14 +134,9 @@ class event_translator {
         e.subtype = simple_value_subtype;
         e.argument = code;
         e.offset = offset;
-        if (code < 24) {
-            simple_[0] = static_cast<std::byte>(0xe0U | code);
-            e.data = std::span(simple_).first(1);
-        } else {
-            simple_[0] = std::byte{0xf8};
-            simple_[1] = static_cast<std::byte>(code);
-            e.data = std::span(simple_);
-        }
+        // Static storage keeps the payload valid however the producer is copied.
+        auto const& encoding = simple_encodings[code];
+        e.data = code < 24 ? std::span(encoding).first(1) : std::span(encoding).first(2);
         annotate(e);
         return e;
     }

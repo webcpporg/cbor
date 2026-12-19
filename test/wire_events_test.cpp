@@ -451,6 +451,20 @@ void cursor_failures() {
     BOOST_TEST(!ec && no_roots.done());
 }
 
+void cursor_copies() {
+    // A copied cursor keeps a valid current event after its source is gone:
+    // a simple value's encoding lives in static storage.
+    auto const input = hex("82 f0 f8 ff");
+    error_code ec;
+    std::optional<cbor::adapters::wire_cursor> source(std::in_place, cbor::bytes_view(input), ec);
+    source->next(ec);
+    auto const copy = *source;
+    source.reset();
+    BOOST_TEST(copy.current().kind == wire::event_kind::native);
+    BOOST_TEST(copy.current().data.size() == 1U &&
+               std::to_integer<unsigned>(copy.current().data[0]) == 0xf0U);
+}
+
 void cursor_framing() {
     error_code ec;
     // Single framing rejects trailing data; a sequence yields each root.
@@ -620,6 +634,7 @@ int main() {
     typed_parsing_failures();
     cursor_stepping();
     cursor_failures();
+    cursor_copies();
     cursor_framing();
     key_printing_visitor();
     typed_reader_over_cursor();
