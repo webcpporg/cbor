@@ -37,3 +37,4 @@ webcpp.run windows_macros : windows_macros_test.cpp ;
 webcpp.compile fuzz_semantics : fuzz_semantics.cpp ;
 webcpp.compile fuzz_encoder : fuzz_encoder.cpp ;
 webcpp.compile fuzz_dom : fuzz_dom.cpp : <library>/webcpp/cbor//document ;
+webcpp.run wire_mapping : wire_mapping_test.cpp : <library>/webcpp/cbor//wire ;
