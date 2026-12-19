@@ -84,11 +84,12 @@ struct key_printer {
 
 // end::keys[]
 
-}  // namespace
+// Each step runs in its own function, so the large objects of one step never
+// share the stack with the next: a debug WebAssembly build has 64 KiB.
 
-int main() {
+/** Encode deterministically and decode again; returns the encoding, or empty on failure. */
+std::vector<std::uint8_t> convert(manifest const& value) {
     // tag::codecs[]
-    manifest const value{.files = {{.name = "demo", .size = 42}}, .tags = {{"kind", "sample"}}};
     // Deterministic profiles need storage for the previous and current keys.
     std::array<std::uint8_t, 256> keys{};
     cbor::format format;
@@ -96,82 +97,118 @@ int main() {
     format.workspace.key_bytes = cbor::writable_bytes(keys);
     auto const bytes = codecs::encode(format, value);
     if (!bytes) {
-        return 1;
+        return {};
     }
     std::cout << "encoded " << bytes->size() << " bytes: ";
     print_hex(*bytes);
     auto const decoded = codecs::decode<manifest>(cbor::format(), *bytes);
     if (!decoded || decoded->files.size() != 1) {
-        return 1;
+        return {};
     }
     std::cout << "decoded " << decoded->files[0].name << ' ' << decoded->files[0].size << '\n';
     // end::codecs[]
+    return *bytes;
+}
 
+/** Parse two transport fragments into a typed value. */
+bool stream(cbor::bytes_view input) {
     // tag::stream[]
     // Typed parsing of two transport fragments, without a document index.
     manifest streamed;
     cbor::adapters::typed_reader<manifest> reader(streamed);
     cbor::adapters::wire_parser<decltype(reader)&> parser(
         cbor::adapters::wire_handler<decltype(reader)&>{reader});
-    cbor::bytes_view const input(*bytes);
     std::size_t consumed = 0;
     for (auto const end : {input.size() / 2, input.size(), input.size()}) {
         auto const progress = parser.write_some(input.subspan(consumed, end - consumed));
         if (!progress) {
-            return 1;
+            return false;
         }
         consumed += progress->consumed;
     }
     if (!parser.finish() || !reader.done()) {
-        return 1;
+        return false;
     }
     std::cout << "streamed tag kind=" << streamed.tags.at("kind") << '\n';
     // end::stream[]
+    return true;
+}
 
+/** Project the files of a lazy view. */
+bool project_files(cbor::bytes_view input) {
     // tag::project[]
     // Lazy projection: the ignored "tags" entry is skipped, never validated.
     auto document = cbor::views::read(input);
     if (!document) {
-        return 1;
+        return false;
     }
     listing files;
     boost::system::error_code ec;
     cbor::adapters::project(document->root(), files, ec, {.unknown = wire::unknown_keys::ignore});
     if (ec) {
-        return 1;
+        return false;
     }
     std::cout << "projected " << files.files.size() << " file\n";
     // end::project[]
+    return true;
+}
 
+/** Print the keys of a map with mixed key kinds. */
+bool print_keys() {
     // tag::cursor[]
     // {1: "a", "b": 2, -3: "c"} through the shared pump and a key printer.
     std::vector<std::uint8_t> const mixed{
         0xa3, 0x01, 0x61, 0x61, 0x61, 0x62, 0x02, 0x22, 0x61, 0x63,
     };
+    boost::system::error_code ec;
     cbor::adapters::wire_cursor cursor(cbor::bytes_view(mixed), ec);
     key_printer printer;
     std::cout << "keys:";
     if (ec || wire::drive(cursor, printer, ec) != wire::drive_status::completed) {
-        return 1;
+        return false;
     }
     std::cout << '\n';
     // end::cursor[]
+    return true;
+}
 
+/** Serialize into a small caller buffer. */
+bool serialize(manifest const& value) {
     // tag::serializer[]
     // The pull serializer fills small caller buffers.
+    std::array<std::uint8_t, 256> keys{};
+    cbor::adapters::serializer_options options;
+    options.encoding.profile = cbor::encoding_profile::rfc8949_core_deterministic;
+    options.workspace.key_bytes = cbor::writable_bytes(keys);
     cbor::adapters::serializer serializer;
-    serializer.reset(&value, {.encoding = format.encoding, .workspace = format.workspace});
+    serializer.reset(&value, options);
     std::array<std::byte, 8> buffer{};
     std::size_t reads = 0;
     std::size_t total = 0;
+    boost::system::error_code ec;
     while (!serializer.done()) {
         total += serializer.read(buffer, ec).size();
         if (ec) {
-            return 1;
+            return false;
         }
         ++reads;
     }
     std::cout << "serialized " << total << " bytes in " << reads << " reads\n";
     // end::serializer[]
+    return true;
+}
+
+}  // namespace
+
+int main() {
+    manifest const value{.files = {{.name = "demo", .size = 42}}, .tags = {{"kind", "sample"}}};
+    auto const bytes = convert(value);
+    if (bytes.empty()) {
+        return 1;
+    }
+    cbor::bytes_view const input(bytes);
+    if (!stream(input) || !project_files(input) || !print_keys() || !serialize(value)) {
+        return 1;
+    }
     return 0;
 }
