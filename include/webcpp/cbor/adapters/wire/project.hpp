@@ -237,7 +237,7 @@ private:
         if (!text) {
             return text.error().code;
         }
-        for (auto chunk : text->chunks()) {
+        for (auto const chunk : text->chunks()) {
             if (!chunk) {
                 return chunk.error().code;
             }
