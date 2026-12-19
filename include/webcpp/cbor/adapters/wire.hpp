@@ -9,7 +9,8 @@
 
 // The shared Wire mapping of CBOR (target /webcpp/cbor//wire): the binding and
 // push writer, the projection of lazy views, the generic event mapping for push
-// parsing and pull cursors, and the event writer for wire::forward.
+// parsing and pull cursors, the event writer for wire::forward and the pull
+// serializer.
 
 #include <webcpp/cbor/config.hpp>
 
@@ -19,5 +20,6 @@
 #include <webcpp/cbor/adapters/wire/events.hpp>
 #include <webcpp/cbor/adapters/wire/handler.hpp>
 #include <webcpp/cbor/adapters/wire/project.hpp>
+#include <webcpp/cbor/adapters/wire/serializer.hpp>
 
 #endif  // WEBCPP_CBOR_ADAPTERS_WIRE_HPP
