@@ -23,6 +23,7 @@ the identifier:
 [source,cpp]
 ----
 include::{examples}/wire.cpp[tag=model,indent=0]
+
 include::{examples}/wire.cpp[tag=name,indent=0]
 ----
 
@@ -141,6 +142,7 @@ UTF-8 checked; decode through Codecs when every byte must be valid.
 [source,cpp]
 ----
 include::{examples}/wire.cpp[tag=listing,indent=0]
+
 include::{examples}/wire.cpp[tag=project,indent=0]
 ----
 
@@ -177,6 +179,7 @@ are computed from the containers, so a visitor can tell a key from a value:
 [source,cpp]
 ----
 include::{examples}/wire.cpp[tag=keys,indent=0]
+
 include::{examples}/wire.cpp[tag=cursor,indent=0]
 ----
 

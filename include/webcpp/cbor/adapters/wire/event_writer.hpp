@@ -47,37 +47,62 @@ struct event_writer {
     /** The borrowed encoder. */
     Encoder& out;
 
-    /** Open an array of a declared count, or of indefinite length. */
+    /** Open an array of a declared count, or of indefinite length.
+        @param count Declared element count, or nullopt for indefinite length.
+        @return Success or the encoder's first diagnostic.
+    */
     result_type begin_array(std::optional<std::uint64_t> count) {
         return count ? out.begin_array(*count) : out.begin_array(indefinite);
     }
 
-    /** Close an array. */
+    /** Close an array.
+        @return Success or the encoder's first diagnostic.
+    */
     result_type end_array() { return out.end_array(); }
 
-    /** Open a map of a declared pair count, or of indefinite length. */
+    /** Open a map of a declared pair count, or of indefinite length.
+        @param count Declared pair count, or nullopt for indefinite length.
+        @return Success or the encoder's first diagnostic.
+    */
     result_type begin_map(std::optional<std::uint64_t> count) {
         return count ? out.begin_map(*count) : out.begin_map(indefinite);
     }
 
-    /** Close a map. */
+    /** Close a map.
+        @return Success or the encoder's first diagnostic.
+    */
     result_type end_map() { return out.end_map(); }
 
-    /** Write null. */
+    /** Write null.
+        @return Success or the encoder's first diagnostic.
+    */
     result_type null() { return out.null(); }
 
-    /** Write undefined. */
+    /** Write undefined.
+        @return Success or the encoder's first diagnostic.
+    */
     result_type undefined() { return out.undefined(); }
 
-    /** Write a boolean. */
+    /** Write a boolean.
+        @param value The boolean.
+        @return Success or the encoder's first diagnostic.
+    */
     result_type boolean(bool value) { return out.boolean(value); }
 
-    /** Write the integer argument or -1 - argument. */
+    /** Write the integer argument or -1 - argument.
+        @param negative Whether the value is -1 - argument.
+        @param argument The unsigned argument.
+        @return Success or the encoder's first diagnostic.
+    */
     result_type integer(bool negative, std::uint64_t argument) {
         return negative ? out.negative_integer(argument) : out.unsigned_integer(argument);
     }
 
-    /** Write a float of width 16, 32 or 64 with its raw bits. */
+    /** Write a float with its raw bits.
+        @param width 16, 32 or 64; another width is refused.
+        @param bits Raw IEEE bits in the low bits.
+        @return Success, unsupported_representation or the encoder's first diagnostic.
+    */
     result_type floating(std::uint8_t width, std::uint64_t bits) {
         switch (width) {
             case 16: return out.floating_point({float_width::binary16, bits});
@@ -87,19 +112,32 @@ struct event_writer {
         }
     }
 
-    /** Write a complete text string. */
+    /** Write a complete text string.
+        @param value UTF-8 text.
+        @return Success or the encoder's first diagnostic.
+    */
     result_type text(std::string_view value) { return out.text(value); }
 
-    /** Write a complete byte string. */
+    /** Write a complete byte string.
+        @param value Octets.
+        @return Success or the encoder's first diagnostic.
+    */
     result_type bytes(wire::byte_view value) {
         return out.bytes(
             bytes_view(reinterpret_cast<std::uint8_t const*>(value.data()), value.size()));
     }
 
-    /** Write a tag of the next value. */
+    /** Write a tag of the next value.
+        @param number Tag number.
+        @return Success or the encoder's first diagnostic.
+    */
     result_type tag(std::uint64_t number) { return out.tag(number); }
 
-    /** Write a simple value from its exact encoding. */
+    /** Write a simple value from its exact encoding.
+        @param subtype simple_value_subtype; another subtype is refused.
+        @param encoding The one or two encoded bytes of the simple value.
+        @return Success, unsupported_representation or the encoder's first diagnostic.
+    */
     result_type native(std::int64_t subtype, wire::byte_view encoding) {
         if (subtype != simple_value_subtype || encoding.empty()) {
             return refuse();
@@ -115,7 +153,10 @@ struct event_writer {
         return refuse();
     }
 
-    /** The error code of a failed result. */
+    /** The error code of a failed result.
+        @param result A failed result of this writer.
+        @return Its CBOR code.
+    */
     [[nodiscard]] boost::system::error_code error_of(result_type const& result) const {
         return result.error().code;
     }
