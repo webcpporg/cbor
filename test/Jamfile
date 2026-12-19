@@ -43,3 +43,4 @@ webcpp.run dom_wire : dom_wire_test.cpp ;
 webcpp.run conversion : conversion_test.cpp ;
 webcpp.run interprocess : interprocess_test.cpp : <exception-handling>on : native ;
 build-project browser ;
+webcpp.run wire_mapping : wire_mapping_test.cpp : <library>/webcpp/cbor//wire ;
