@@ -31,6 +31,19 @@ concept byte_sink_for = requires(Sink& sink, bytes_view bytes) {
     { sink.write(bytes) } -> std::same_as<basic_result<void, Traits>>;
 };
 
+/** A sink that can reference caller payload instead of copying it.
+
+ The encoder passes only string payload supplied by its caller to write_borrowed,
+ never its own header bytes. With such a sink, that payload must stay alive and
+ unchanged until the sink has delivered it.
+ @tparam Sink The concrete value-owned output sink.
+ @tparam Traits The matching diagnostic capacity policy.
+*/
+template <class Sink, class Traits>
+concept borrowing_sink_for = byte_sink_for<Sink, Traits> && requires(Sink& sink, bytes_view bytes) {
+    { sink.write_borrowed(bytes) } -> std::same_as<basic_result<void, Traits>>;
+};
+
 /** A bounded streaming CBOR encoder with a sticky first failure.
  @tparam Sink Concrete synchronous all-or-error sink owned by value.
  @tparam Traits Fixed storage and diagnostic capacities.
@@ -235,8 +248,11 @@ class basic_encoder {
         return {};
     }
 
-    /** Writes one entire span and accounts for it only after sink success. */
-    basic_result<void, Traits> emit(bytes_view bytes) {
+    /** Writes one entire span and accounts for it only after sink success.
+     @param bytes Encoded bytes.
+     @param payload Whether the bytes are caller payload a borrowing sink may reference.
+    */
+    basic_result<void, Traits> emit(bytes_view bytes, bool payload = false) {
         if (bytes.size() > options_.max_output_bytes - written_) {
             return poison(error(errc::size_limit, error_stage::resource));
         }
@@ -248,7 +264,15 @@ class basic_encoder {
             bytes.size() > (workspace_.key_bytes.size() - arena_used_) / captures) {
             return poison(error(errc::workspace_too_small, error_stage::resource));
         }
-        const auto result = sink_.write(bytes);
+        const auto result = [&] {
+            if constexpr (borrowing_sink_for<Sink, Traits>) {
+                if (payload) {
+                    return sink_.write_borrowed(bytes);
+                }
+            }
+            static_cast<void>(payload);
+            return sink_.write(bytes);
+        }();
         if (!result) {
             auto diagnostic = result.error();
             if (diagnostic.path_size == 0) {
@@ -453,7 +477,7 @@ class basic_encoder {
                 }
             }
         }
-        const auto emitted = emit(bytes);
+        const auto emitted = emit(bytes, true);
         if (!emitted) {
             return emitted.error();
         }
@@ -695,7 +719,7 @@ public:
     }
 
     /** Supplies payload bytes to the active logical or encoded chunk.
-     @param fragment Borrowed payload valid during this synchronous call.
+     @param fragment Borrowed payload valid during this call, or until delivery by a borrowing sink.
      @return Success or a text/count/state/output diagnostic.
     */
     [[nodiscard]] basic_result<void, Traits> text_part(std::string_view fragment) {
@@ -722,7 +746,7 @@ public:
     [[nodiscard]] basic_result<void, Traits> end_text() { return close_string(3); }
 
     /** Writes one entire definite text string.
-     @param value Borrowed payload, disjoint from output and key workspace.
+     @param value Payload disjoint from output and key workspace, borrowed as for parts.
      @return Success or the sticky first diagnostic.
     */
     [[nodiscard]] basic_result<void, Traits> text(std::string_view value) {
@@ -738,7 +762,7 @@ public:
     }
 
     /** Writes one complete encoded chunk inside an indefinite text string.
-     @param value Borrowed payload disjoint from output and workspace.
+     @param value Payload disjoint from output and workspace, borrowed as for parts.
      @return Success or the sticky first diagnostic.
     */
     [[nodiscard]] basic_result<void, Traits> text_chunk(std::string_view value) {
@@ -771,7 +795,7 @@ public:
     }
 
     /** Supplies payload bytes to the active logical or encoded chunk.
-     @param fragment Borrowed payload valid during this synchronous call.
+     @param fragment Borrowed payload valid during this call, or until delivery by a borrowing sink.
      @return Success or a text/count/state/output diagnostic.
     */
     [[nodiscard]] basic_result<void, Traits> bytes_part(bytes_view fragment) {
@@ -797,7 +821,7 @@ public:
     [[nodiscard]] basic_result<void, Traits> end_bytes() { return close_string(2); }
 
     /** Writes one entire definite bytes string.
-     @param value Borrowed payload, disjoint from output and key workspace.
+     @param value Payload disjoint from output and key workspace, borrowed as for parts.
      @return Success or the sticky first diagnostic.
     */
     [[nodiscard]] basic_result<void, Traits> bytes(bytes_view value) {
@@ -813,7 +837,7 @@ public:
     }
 
     /** Writes one complete encoded chunk inside an indefinite bytes string.
-     @param value Borrowed payload disjoint from output and workspace.
+     @param value Payload disjoint from output and workspace, borrowed as for parts.
      @return Success or the sticky first diagnostic.
     */
     [[nodiscard]] basic_result<void, Traits> bytes_chunk(bytes_view value) {
@@ -851,6 +875,11 @@ public:
      @return Bytes emitted since construction or the latest reset.
     */
     [[nodiscard]] std::size_t bytes_written() const noexcept { return written_; }
+
+    /** Reports whether one complete root was accepted, before or after finish.
+     @return True once the root's final bytes were accepted and no failure is retained.
+    */
+    [[nodiscard]] bool done() const noexcept { return root_complete_ && !failure_; }
 
     /** Rebinds a fresh or explicitly repositioned sink while retaining policy and arena.
      @param replacement The sink for the new operation.
