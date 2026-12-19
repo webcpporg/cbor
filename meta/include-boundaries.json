@@ -14,9 +14,38 @@
                 "boost/json",
                 "webcpp/document",
                 "webcpp/codecs",
+                "webcpp/wire",
                 "webcpp/cbor/adapters"
             ],
             "why": "The wire core and borrowed views are independent of owning DOMs and conversion integration."
+        },
+        {
+            "headers": [
+                "include/webcpp/cbor/adapters/*.hpp",
+                "include/webcpp/cbor/adapters/detail/*.hpp"
+            ],
+            "except": [
+                "include/webcpp/cbor/adapters/wire.hpp"
+            ],
+            "must-not-include": [
+                "webcpp/wire",
+                "webcpp/cbor/adapters/wire"
+            ],
+            "why": "Only the optional Wire mapping depends on webcpp::wire."
+        },
+        {
+            "headers": [
+                "include/webcpp/cbor/adapters/wire.hpp",
+                "include/webcpp/cbor/adapters/wire/*.hpp"
+            ],
+            "must-not-include": [
+                "boost/json",
+                "webcpp/document",
+                "webcpp/codecs",
+                "webcpp/cbor/codecs.hpp",
+                "webcpp/cbor/adapters/wire/codecs.hpp"
+            ],
+            "why": "The Wire mapping needs only the core and webcpp::wire; its Codecs integration is one optional header."
         }
     ]
 }
