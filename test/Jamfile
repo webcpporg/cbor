@@ -43,12 +43,14 @@ webcpp.compile fuzz_semantics : fuzz_semantics.cpp ;
 webcpp.compile fuzz_encoder : fuzz_encoder.cpp ;
 webcpp.compile fuzz_dom : fuzz_dom.cpp : <library>/webcpp/cbor//document ;
 webcpp.run wire_mapping : wire_mapping_test.cpp : <library>/webcpp/cbor//wire ;
+webcpp.run wire_events : wire_events_test.cpp : <library>/webcpp/cbor//wire ;
+webcpp.run wire_serializer : wire_serializer_test.cpp : <library>/webcpp/cbor//wire ;
+webcpp.run wire_codecs : wire_codecs_test.cpp : <library>/webcpp/cbor//wire ;
+webcpp.run wire_robustness : wire_robustness_test.cpp : <library>/webcpp/cbor//wire ;
+webcpp.compile fuzz_wire : fuzz_wire.cpp : <library>/webcpp/cbor//wire ;
+webcpp.compile-fail negative_wire_cursor_temporary : negative/wire_cursor_temporary.cpp
+    : <library>/webcpp/cbor//wire ;
 webcpp.compile-fail negative_wire_unsupported_member : negative/wire_unsupported_member.cpp
     : <library>/webcpp/cbor//wire ;
 webcpp.compile-fail negative_wire_multimap_destination : negative/wire_multimap_destination.cpp
     : <library>/webcpp/cbor//wire ;
-webcpp.run wire_events : wire_events_test.cpp : <library>/webcpp/cbor//wire ;
-webcpp.compile-fail negative_wire_cursor_temporary : negative/wire_cursor_temporary.cpp
-    : <library>/webcpp/cbor//wire ;
-webcpp.run wire_serializer : wire_serializer_test.cpp : <library>/webcpp/cbor//wire ;
-webcpp.run wire_codecs : wire_codecs_test.cpp : <library>/webcpp/cbor//wire ;
