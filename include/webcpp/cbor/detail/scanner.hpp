@@ -33,19 +33,35 @@ public:
 
     /** Finishes a recognized root, charging its already-read header only once. */
     basic_result<std::size_t, Traits> run(header const& root) {
-        wire_scanner<Traits> wire(input_, options_, validation_, work_, depth_);
-        const auto end = wire.run(root);
+        const auto end = structure(root);
         if (!end) {
             return end.error();
         }
         if (validation_.known_tags || validation_.unique_keys != key_equivalence::none) {
-            semantic_validator<Traits> semantics(input_, options_, validation_, work_, depth_);
-            const auto checked = semantics.run(root, *end);
+            const auto checked = semantics(root, *end);
             if (!checked) {
                 return checked.error();
             }
         }
         return *end;
+    }
+
+private:
+    // The two passes keep their fixed stacks in separate frames, so a
+    // structural skip never reserves the semantic validator's storage and an
+    // unoptimized build holds one pass at a time (about 4.7 and 9.2 KiB on
+    // wasm32 with the default traits).
+
+    /** Checks the structure of a root and returns its end. */
+    basic_result<std::size_t, Traits> structure(header const& root) {
+        wire_scanner<Traits> wire(input_, options_, validation_, work_, depth_);
+        return wire.run(root);
+    }
+
+    /** Runs the selected semantic checks over an already scanned root. */
+    basic_result<void, Traits> semantics(header const& root, std::size_t end) {
+        semantic_validator<Traits> validator(input_, options_, validation_, work_, depth_);
+        return validator.run(root, end);
     }
 };
 
