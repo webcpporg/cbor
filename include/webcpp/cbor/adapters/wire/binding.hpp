@@ -12,7 +12,6 @@
 #include <webcpp/cbor/detail/numeric.hpp>
 #include <webcpp/cbor/encoder.hpp>
 #include <webcpp/cbor/error.hpp>
-#include <webcpp/cbor/sink.hpp>
 #include <webcpp/cbor/types.hpp>
 
 #include <webcpp/wire/error.hpp>
@@ -430,34 +429,6 @@ template <class Sink, class Traits, wire_source T>
         }
     } while (!traversal.done());
     return {};
-}
-
-/** Encode one application value into an owned byte vector.
-    @param source Value kept alive and unchanged during the call.
-    @param ec Cleared on success, else the first failure.
-    @param options Profile and limits.
-    @param workspace Key storage required by deterministic profiles.
-    @return The encoded bytes, or an empty vector on failure.
-*/
-template <wire_source T>
-[[nodiscard]] std::vector<std::uint8_t> encode(T const& source, boost::system::error_code& ec,
-                                               encode_options options = {},
-                                               encoding_workspace workspace = {}) {
-    ec.clear();
-    basic_counting_sink<> counter;
-    basic_encoder<basic_counting_sink<>> measure(counter, options, workspace);
-    if (auto r = adapters::write(measure, source); !r) {
-        ec = r.error().code;
-        return {};
-    }
-    std::vector<std::uint8_t> bytes(measure.bytes_written());
-    basic_encoder<basic_span_sink<>> writer(basic_span_sink<>(writable_bytes(bytes)), options,
-                                            workspace);
-    if (auto r = adapters::write(writer, source); !r) {
-        ec = r.error().code;
-        return {};
-    }
-    return bytes;
 }
 
 }  // namespace webcpp::cbor::adapters

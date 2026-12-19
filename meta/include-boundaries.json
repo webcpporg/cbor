@@ -38,6 +38,9 @@
                 "include/webcpp/cbor/adapters/wire.hpp",
                 "include/webcpp/cbor/adapters/wire/*.hpp"
             ],
+            "except": [
+                "include/webcpp/cbor/adapters/wire/codecs.hpp"
+            ],
             "must-not-include": [
                 "boost/json",
                 "webcpp/document",
