@@ -18,5 +18,7 @@ alias boost_json : : : : <library>codecs <library>/webcpp//boost_json ;
 # Optional exact document mappings.
 alias document : : : : <library>codecs <library>/webcpp/document//document ;
 
-# Optional shared Wire mapping of described records, sequences and maps.
+# Optional shared Wire mapping: described records, sequences and maps, generic
+# events, the event writer and the pull serializer. With the codecs target too,
+# webcpp/cbor/adapters/wire/codecs.hpp converts them through webcpp::codecs.
 alias wire : : : : <library>cbor <library>/webcpp/wire//wire ;
