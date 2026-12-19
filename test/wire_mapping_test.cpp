@@ -264,8 +264,10 @@ void unsized_sequences() {
     // deterministic profiles refuse; reading it back is exact.
     std::forward_list<int> const values{1, 2};
     BOOST_TEST(encode(values, cbor::encoding_profile::general) == hex("9f 01 02 ff"));
-    for (auto const profile : {cbor::encoding_profile::rfc8949_core_deterministic,
-                               cbor::encoding_profile::rfc8949_length_first}) {
+    for (auto const profile : {
+             cbor::encoding_profile::rfc8949_core_deterministic,
+             cbor::encoding_profile::rfc8949_length_first,
+         }) {
         error_code ec;
         BOOST_TEST(wire_test::encode(values, profile, ec).empty());
         BOOST_TEST(ec == cbor::errc::non_deterministic_encoding);
