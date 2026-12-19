@@ -8,11 +8,11 @@ import webcpp ;
 
 project : requirements <library>/webcpp/cbor//cbor <library>/webcpp/cbor//codecs <library>/webcpp/cbor//document ;
 webcpp.targets native emscripten wasip2 wasip3 ;
-# The Wire header needs the optional Wire target; every other header compiles
+# The Wire headers need the optional Wire target; every other header compiles
 # with the core and the codecs and document integrations alone.
 webcpp.headers-alone cbor : ../include : cbor.hpp cbor/*.hpp cbor/detail/*.hpp
     cbor/views/*.hpp cbor/adapters/[^w]*.hpp cbor/adapters/detail/*.hpp ;
-webcpp.headers-alone cbor : ../include : cbor/adapters/wire.hpp
+webcpp.headers-alone cbor : ../include : cbor/adapters/wire.hpp cbor/adapters/wire/*.hpp
     : <library>/webcpp/cbor//wire ;
 webcpp.compile config : config_test.cpp ;
 webcpp.compile config_no_exceptions : config_test.cpp : <exception-handling>off ;
@@ -43,3 +43,7 @@ webcpp.compile fuzz_semantics : fuzz_semantics.cpp ;
 webcpp.compile fuzz_encoder : fuzz_encoder.cpp ;
 webcpp.compile fuzz_dom : fuzz_dom.cpp : <library>/webcpp/cbor//document ;
 webcpp.run wire_mapping : wire_mapping_test.cpp : <library>/webcpp/cbor//wire ;
+webcpp.compile-fail negative_wire_unsupported_member : negative/wire_unsupported_member.cpp
+    : <library>/webcpp/cbor//wire ;
+webcpp.compile-fail negative_wire_multimap_destination : negative/wire_multimap_destination.cpp
+    : <library>/webcpp/cbor//wire ;
