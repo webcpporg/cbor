@@ -15,3 +15,4 @@ webcpp.example build_message.cpp ;
 webcpp.example credential.cpp ;
 webcpp.example edit.cpp ;
 webcpp.example stream.cpp ;
+webcpp.example wire.cpp : <library>/webcpp/cbor//wire ;

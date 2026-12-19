@@ -20,6 +20,8 @@ include::boost-json.adoc[]
 
 include::guide.adoc[]
 
+include::wire.adoc[]
+
 include::benchmarks.adoc[]
 
 include::browser.adoc[]

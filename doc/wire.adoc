@@ -1,0 +1,250 @@
+// Copyright (c) 2026 WebCpp.org
+//
+// Distributed under the Boost Software License, Version 1.0. (See
+// accompanying file LICENSE_1_0.txt or copy at
+// https://www.boost.org/LICENSE_1_0.txt)
+
+[#cbor-wire]
+== Map application types through Wire
+
+The optional `/webcpp/cbor//wire` target binds CBOR to webcpp::wire, the
+schema shared by the webcpp formats. One described record, sequence or map
+then converts to and from CBOR with exact numbers, distinct text and byte
+strings and the key order a profile requires. Include
+`webcpp/cbor/adapters/wire.hpp` for the binding, the projection of views, the
+generic events and the pull serializer. Whole-value conversion through
+webcpp::codecs is `webcpp/cbor/adapters/wire/codecs.hpp`, which also needs the
+`/webcpp/cbor//codecs` target. The core headers never include Wire.
+
+Describe a type once. A member's key is the CBOR override
+`adapters::field_name<&T::m>` when set, else `wire::field_name<&T::m>`, else
+the identifier:
+
+[source,cpp]
+----
+include::{examples}/wire.cpp[tag=model,indent=0]
+include::{examples}/wire.cpp[tag=name,indent=0]
+----
+
+[#cbor-wire-codecs]
+=== Convert whole values with Codecs
+
+`codecs::encode` and `codecs::decode` with a `cbor::format` convert every
+type of the Wire binding; there is no other whole-value conversion function.
+Encoding counts the exact size with the format's profile and key workspace,
+then writes into the preflighted output. Decoding parses the single root
+directly into a fresh value, without an index, and rejects trailing bytes.
+
+[source,cpp]
+----
+include::{examples}/wire.cpp[tag=codecs,indent=0]
+----
+
+[listing]
+----
+include::{examples}/wire.expected[]
+----
+
+A type with a `value_traits` specialization for the format, in either
+direction, keeps that codec: the Wire mapping never competes with it, and
+`adapters::write` still offers the Wire mapping of such a type. The format's
+read limits apply to decoding. Validation options that ask for known tags,
+unique keys or a deterministic profile run a complete validation first; the
+parser itself always checks structure and UTF-8. A context member named
+`projection`, convertible to `wire::project_options`, selects the policy for
+unknown record keys; attach it with `adapters::with_context`.
+
+Failures reach `adapters::with_diagnostics` before Codecs reduces them to a
+code. A mapping failure carries the physical offset of the rejected event,
+the offset of its item, the stage `conversion` and the path of its position;
+a missing field is reported at the end of its record. Size queries never
+touch the collector.
+
+[#cbor-wire-orders]
+=== Choose a profile and its key order
+
+The encoder's profile selects the order; the encoder checks it again and
+fails rather than repair an order.
+
+[cols="1,2,2",options="header"]
+|===
+| Profile | Record keys | Dynamic map keys
+| General | Declaration order | Iteration order of the container
+| RFC 8949 core deterministic | Length first, which equals the bytewise order of definite text keys | Sorted by complete preferred encodings, bytewise
+| RFC 8949 length-first | Length first | Sorted by encoded length, then bytewise
+|===
+
+Record permutations are computed at compile time; dynamic keys are sorted by
+pointer, so iteration order of an unordered container never reaches the
+output. Deterministic profiles need `encoding_workspace` key storage and a
+known size for every sequence: an unsized range writes an indefinite array,
+which those profiles refuse.
+
+[#cbor-wire-mapping]
+=== Map leaves, keys and tags
+
+[cols="1,2",options="header"]
+|===
+| Application type | CBOR
+| `bool` | `true` or `false`
+| Integers up to 64 bits, not `char` | Major types 0 and 1, exact; `number_out_of_range` beyond the target
+| `float`, `double` | binary32 and binary64 in the general profile; shortest exact form in deterministic profiles
+| `std::string` | Text string, UTF-8 checked both ways
+| `std::vector<std::byte>` | Byte string
+| Described record | Map with text keys, closed by default
+| Sequence (`push_back` and `clear` to read) | Array, definite when sized
+| Unique associative container | Map with text, integer or byte string keys
+|===
+
+A byte string never initializes `std::string` and text never a byte vector.
+An integer key stays an integer: a record key must be text, so an integer key
+is `type_mismatch` even when unknown keys are ignored. Input floats convert
+exactly: `double` accepts every width with its NaN payload, `float` refuses a
+binary64 value it cannot hold with `unsupported_representation`. An integer
+never initializes a float. Tags have no application mapping: a tagged item is
+`type_mismatch` on every input path, never a silently untagged value. A
+multimap, `char` or an unsupported member is refused at compile time.
+
+A record refuses unknown keys with `unknown_field`, a missing key with
+`missing_field` and a repeated key with `duplicate_key`. A container that
+refuses an entry, such as a unique index or a full sequence, is reported as
+`sink_rejected`.
+
+[#cbor-wire-stream]
+=== Parse typed values from transport buffers
+
+`adapters::wire_handler` drives any Wire visitor from `basic_parser`, and
+`adapters::typed_reader<T>` is the visitor that fills a destination. Each
+native callback yields at most one generic event. A visitor that returns
+`wire::flow::stop` stops the parser after exactly that event; resuming with
+the unconsumed input delivers the next event, never one twice. The reader
+stops once, after the root:
+
+[source,cpp]
+----
+include::{examples}/wire.cpp[tag=stream,indent=0]
+----
+
+`wire::flow::skip` on a begin event consumes the container across any number
+of writes. A visitor error becomes the parser's sticky diagnostic. Payload
+fragments borrow the current write and expire when the callback returns.
+
+[#cbor-wire-project]
+=== Project lazy views
+
+`adapters::project` navigates a borrowed view: it never reparses or copies
+the document and validates only what it reads. Errors of descendants appear
+when the traversal reaches them. An entry skipped by
+`wire::unknown_keys::ignore` is checked only structurally, so its text is not
+UTF-8 checked; decode through Codecs when every byte must be valid.
+
+[source,cpp]
+----
+include::{examples}/wire.cpp[tag=listing,indent=0]
+include::{examples}/wire.cpp[tag=project,indent=0]
+----
+
+A record or scalar is assigned only on success. A sequence or map
+destination can hold a prefix of complete entries after a failure. A failed
+accessor or projection does not affect the view: iterate or project it again.
+Native views keep every key kind and every duplicate in wire order; a unique
+destination refuses the duplicate instead. A physically fragmented record key
+is joined into owned storage; a contiguous key is borrowed.
+
+[#cbor-wire-events]
+=== Read generic events
+
+`adapters::wire_cursor` presents a complete buffer as a `wire::event_cursor`,
+so `wire::drive`, `wire::typed_reader` and other shared algorithms run over
+CBOR. The push handler and the cursor share one translation:
+
+[cols="1,2",options="header"]
+|===
+| CBOR | Generic event
+| Unsigned and negative integers | `integer` with `negative` and the argument
+| Floats | `floating` with `width` 16, 32 or 64, raw bits in `argument`, widened value in `number`
+| `false`, `true`, `null`, `undefined` | `boolean`, `null`, `undefined`
+| Other simple values | `native` with `adapters::simple_value_subtype`, the code and its encoding
+| Tag | `tag` before the tagged value
+| Definite string | `text` or `bytes` per fragment, the last one final; `count` is the length
+| Indefinite string | An empty partial event, a partial event per fragment, a final empty event
+| Array, map | Begin and end events with the declared count
+|===
+
+A cursor delivers a definite string as one final event. Positions and depths
+are computed from the containers, so a visitor can tell a key from a value:
+
+[source,cpp]
+----
+include::{examples}/wire.cpp[tag=keys,indent=0]
+include::{examples}/wire.cpp[tag=cursor,indent=0]
+----
+
+The cursor is primed by its constructor; the overload with an error code
+reports a priming failure, which `wire::drive` alone would read as an end.
+`error()` and `diagnostic()` return the sticky failure. `skip` consumes one
+complete value: a container, a tagged value or the rest of a string.
+
+[#cbor-wire-forward]
+=== Forward events into an encoder
+
+`adapters::event_writer` presents an encoder to `wire::forward` and
+`wire::encoder_visitor`. Forwarding the events of a cursor reproduces the
+input exactly when it uses preferred serialization and has no indefinite
+string; a non-preferred head keeps its value. Every indefinite string, and a
+string split by a transport, arrives as partial fragments, which `wire::forward`
+refuses with `unsupported_value` without writing. A decimal beyond 64 bits and
+an extension are refused the same way. A float of another width or a native
+event that is not a simple value is refused with `unsupported_representation`.
+
+[#cbor-wire-serializer]
+=== Serialize into caller buffers
+
+`adapters::serializer` is the shared `wire::basic_serializer` over the CBOR
+encoder. `reset(&source, options)` binds a stable source with a profile and
+key storage, `read` fills a caller buffer and can split any token, and `done`
+reports completion. It holds one encoder operation at a time and borrows the
+source's strings instead of copying them, so the source must stay unchanged
+until `done` or the next `reset`.
+
+[source,cpp]
+----
+include::{examples}/wire.cpp[tag=serializer,indent=0]
+----
+
+The output equals `adapters::write` into a span encoder for every buffer
+size. A failure persists until reset and invalidates the bytes already read.
+
+[#cbor-wire-errors]
+=== Error codes
+
+The binding reports conditions CBOR already names with CBOR codes and keeps
+the shared codes for the others:
+
+[cols="1,1",options="header"]
+|===
+| Condition | Code
+| Kind cannot initialize the target, tagged item, non-text record key | `cbor::errc::type_mismatch`
+| Integer outside the target | `cbor::errc::number_out_of_range`
+| Float that the target cannot hold exactly | `cbor::errc::unsupported_representation`
+| Repeated record key | `cbor::errc::duplicate_key`
+| Invalid UTF-8 | `cbor::errc::invalid_utf8`
+| Unknown record key | `wire::errc::unknown_field`
+| Missing record key | `wire::errc::missing_field`
+| Destination refused an entry | `wire::errc::sink_rejected`
+| Partial fragment, decimal or extension forwarded | `wire::errc::unsupported_value`
+| Serializer read with an empty buffer, or before any reset | `cbor::errc::output_too_small`, `cbor::errc::invalid_state`
+|===
+
+Syntax, limit and encoder failures keep their native CBOR codes, stages,
+offsets and paths.
+
+[#cbor-wire-resources]
+=== Resources
+
+The event translation keeps a fixed frame array of `Traits::max_depth`
+entries and never allocates. The encoder and parser stay allocation free.
+Destinations allocate as their types do. Sorting dynamic keys keeps one
+pointer per entry; the pull serializer owns a small packet for the current
+operation; a fragmented record key is joined. Throwing reads of the
+serializer exist only when exceptions are enabled.
