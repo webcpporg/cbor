@@ -29,6 +29,9 @@ Include `<webcpp/cbor/dom.hpp>` for `try_parse`, `value`, `stream_parser`,
 and Boost.Container. It preserves byte strings, tags and arbitrary map keys.
 Include `<webcpp/cbor/codecs.hpp>`, `<webcpp/cbor/adapters/boost_json.hpp>` or
 `<webcpp/cbor/adapters/document.hpp>` explicitly for optional integration.
+The `/webcpp/cbor//wire` target and `<webcpp/cbor/adapters/wire.hpp>` map described
+records, sequences and maps through webcpp::wire; with the codecs target as well,
+`<webcpp/cbor/adapters/wire/codecs.hpp>` converts them through webcpp::codecs.
 
 ## Documentation and examples
 
@@ -44,6 +47,7 @@ Tagged releases publish the corresponding page at https://webcpp.org/libs/cbor/.
 - [inspect.cpp](example/inspect.cpp) handles a deferred error while iterating.
 - [events.cpp](example/events.cpp) processes a root across transport buffers.
 - [codecs.cpp](example/codecs.cpp) converts a Boost.JSON value directly.
+- [wire.cpp](example/wire.cpp) maps a described manifest through Wire and Codecs.
 
 See [Boost.JSON interoperability](doc/boost-json.adoc) for the direct JSON
 adapter and the differences from the editable tree. The [native comparison](doc/benchmarks.adoc)
@@ -60,8 +64,9 @@ Distributed under the Boost Software License, Version 1.0. See LICENSE_1_0.txt.
 External test data keeps its original notices under `test/external/`.
 ## Fuzz verification
 
-Four bounded LibFuzzer targets cover readers, semantic and embedded validation,
-encoder states, and both DOM bridges. The runner retains logs and crash inputs:
+Five bounded LibFuzzer targets cover readers, semantic and embedded validation,
+encoder states, both DOM bridges and the Wire mapping. The runner retains logs and
+crash inputs:
 
 ```bash
 python3 libs/cbor/tools/fuzz.py --webcpp . --dependencies . --boost <boost-include> --compiler <clang-with-libfuzzer> --output <fuzz-results>

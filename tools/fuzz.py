@@ -20,6 +20,7 @@ SURFACES = {
     "semantics": "fuzz_semantics.cpp",
     "encoder": "fuzz_encoder.cpp",
     "dom": "fuzz_dom.cpp",
+    "wire": "fuzz_wire.cpp",
 }
 
 
@@ -61,7 +62,7 @@ def build(args: argparse.Namespace, source: Path, surface: str, destination: Pat
         "-I" + str(args.webcpp / "libs/config/include"),
         "-isystem", str(args.boost),
     ]
-    for library in ["codecs", "secure", "document", "decimal"]:
+    for library in ["codecs", "secure", "document", "decimal", "wire"]:
         include = args.dependencies / "libs" / library / "include"
         if include.is_dir():
             command.append("-I" + str(include))
