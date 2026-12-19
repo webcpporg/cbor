@@ -22,6 +22,5 @@ section describes changes for the next version of the collection.
 * Fixed corpus verification on Python 3.9 without changing test vectors.
 * Fixed MSVC compilation of sequence traversal and allocation instrumentation.
 * Added the optional Wire target: described types through Codecs, lazy projection, typed push parsing, a Wire event cursor and a pull serializer.
-* Added basic_encoder::done() and borrowing sinks that receive caller payload without a copy.
-* Improved the stack use of lazy view traversal by running structural and semantic scans in separate frames.
+* Added basic_encoder::done() and borrowing sinks; lazy views now scan structure and semantics in separate frames, using less stack.
 // end::unreleased[]
